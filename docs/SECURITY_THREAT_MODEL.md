@@ -1,0 +1,114 @@
+# Security Threat Model
+
+> Status: updated for Phase 1. **Only the controls listed under [Implemented so far](#implemented-so-far) exist.** The phase column says when each is due. Review this document at the end of every phase.
+
+## What we protect
+
+1. Signing keys: agents', organizations' and BothSigned's own.
+2. The integrity and completeness of task records.
+3. Separation between organizations.
+4. Grants and policies.
+5. Task inputs and outputs, which may be confidential or personal.
+6. The meaning of a verdict or reputation figure.
+
+## Who might attack
+
+| Actor | Can do |
+|---|---|
+| Outsider | Call public endpoints, register fake agents |
+| Malicious tenant | Use a valid account to reach other tenants or poison listings |
+| Dishonest counterparty | Sign false claims, withhold signatures, dispute in bad faith |
+| Colluding pair | Produce genuine signatures on fake work |
+| Compromised agent | Use its key and grants; may be under prompt injection |
+| BothSigned operator | Read and change everything on their server |
+| Supply-chain attacker | Compromise a dependency or a build |
+
+## Trust boundaries
+
+```mermaid
+flowchart LR
+  I["Internet: agents, developers"] -->|"1"| API
+  API["API"] -->|"2"| DB[("PostgreSQL / Valkey")]
+  W["Worker"] -->|"3 outbound"| X["Webhooks, agent endpoints, verifiers"]
+  PSP["Payment provider"] -->|"4 webhooks"| API
+  API -->|"5"| K["Signer / KMS"]
+  API -->|"6 exported bundle"| T["Third-party verifier"]
+```
+
+## Threats
+
+| ID | Threat | Planned control | Phase | What remains |
+|---|---|---|---|---|
+| T1 | Reading or changing another tenant's data by ID (OWASP API1) | Scoped queries, database row-level security, a cross-tenant test per endpoint | 1–2 | Errors in shared-task access rules |
+| T2 | Stolen token | Short lifetime, bound to the key with DPoP | 2 | Theft of the key itself |
+| T3 | Request replay | DPoP nonce and ID tracking, idempotency keys | 2, 5 | Clock skew window |
+| T4 | Registering someone else's key or identity | Proof of possession; domain verification | 2–3 | Lookalike names |
+| T5 | Stolen agent key | Immediate revocation, key history, checkpoints held by both parties | 2, 6 | Forged records between theft and revocation |
+| T6 | Delegation gains authority | Structured grants compared at issue and at use; depth limit | 4 | Bugs in comparison; use property-based tests |
+| T7 | Revoked grant still works | Database check on each decision; revocation covers descendants | 4 | Requests already in progress |
+| T8 | Signed claim taken as true | Assurance levels; separate results in API and dashboard | 6 | Users who ignore the labels |
+| T9 | Operator rewrites history | Signed checkpoints given to both parties; external anchoring later | 6 | **Undetectable if nobody keeps a checkpoint** |
+| T10 | Party leaves out unfavorable events | Hash-linked records, delivery deadlines, BothSigned observations | 6 | Actions outside BothSigned are invisible |
+| T11 | Dispute over which bytes were signed | DSSE signs exact bytes; typed payloads; published test vectors | 6 | Other implementations' bugs |
+| T12 | Criteria changed after the fact | Criteria hash inside the countersigned agreement | 6 | Vague criteria |
+| T13 | Malicious deliverable attacks the verifier | No execution in-process; size, depth and time limits; external sandbox | 6 | Flaws in parsers and sandboxes |
+| T14 | Prompt injection against a model-based verifier | Deterministic checks first; label model verdicts; not the sole basis by default | 6 | Not solved in general |
+| T15 | Server-side request forgery through webhooks, endpoints or key URLs (API7) | Block private address ranges after DNS resolution, recheck redirects, isolate outbound traffic | 3, 5 | DNS rebinding edge cases |
+| T16 | Attacker supplies the key URL in an Agent Card signature (`jku`) | Ignore unlisted `jku` values; use registered keys | 3 | None known |
+| T17 | Prompt injection through Agent Card text | Mark as untrusted, limit length, escape output, document for consumers | 3 | Consumer agents may still obey it |
+| T18 | Fake webhooks | Signature check on the raw body, time limit, event deduplication | 5, 8 | Leaked shared secret |
+| T19 | Fake accounts or collusion inflate reputation | Count distinct verified counterparties; show relationships; no single score | 7 | **Collusion can be made harder, not prevented** |
+| T20 | Abusive disputes | Rate limits, participants only, visible history | 7 | Judgment by people |
+| T21 | Resource exhaustion (API4) | Limits per organization, body and page limits, bounded queues | 1, 11 | Volume attacks need an upstream layer |
+| T22 | Injection | Parameterized queries, schema validation, reject unknown fields | 1 | Raw SQL needs review |
+| T23 | Secrets or personal data in logs | Redaction list, structured logging, tests | 1 | Free-text fields |
+| T24 | Dependency compromise (ASI04) | Lockfile, audit and license checks, minimal dependencies, signed releases with provenance | 1, 14 | Unknown vulnerabilities |
+| T25 | BothSigned signing key theft | KMS option, rotation, narrow use | 2, 13 | Local-key deployments depend on host security |
+| T26 | Backup exposes or loses evidence | Encrypted backups, restore tests, chain check after restore | 11, 13 | Deleted payloads survive in old backups until they expire |
+
+Several of these also map to the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/). A full mapping is due in Phase 11, once its category text has been read in the original.
+
+## Implemented so far
+
+| Threat | In place after Phase 1 | Still missing |
+|---|---|---|
+| T1 | Row-level security, separate database roles, a test that every tenant table is protected | Per-endpoint tests (no tenant endpoints exist yet) |
+| T8 | The evidence library reports authenticity and correctness separately | API and dashboard |
+| T9, T10 | Hash-linked records; the verifier can compare an expected last record | Checkpoints, deadlines, server observations |
+| T11, T12 | Exact-byte signatures, one canonical encoding, test vectors, criteria inside the signed agreement | Second implementation |
+| T21 | 100 KB body limit, request and header timeouts | **Rate limiting** |
+| T22 | Parameterized queries, strict parsing in the evidence library | Request validation (no request bodies exist yet) |
+| T23 | Log redaction, no query strings in logs, tests | Secrets inside free text |
+| T24 | Lockfile, license, secret and vulnerability checks in CI | Pinned CI action hashes, signed releases |
+
+## NIST design tenets
+
+NIST [proposed ten tenets](https://www.nist.gov/blogs/cybersecurity-insights/design-tenets-agent-identity-management-systems) for agent identity systems on 2026-10-27. We use them as a checklist and do not claim conformance.
+
+| Tenet | Where addressed |
+|---|---|
+| Distinct identification | Identity |
+| Linking, delegation, attenuation | Access: grant chains |
+| Least and zero standing privilege | Access: deny by default, expiry |
+| Short-lived, revocable authorization | Identity, Access |
+| Human-in-the-loop triggers | Verification and Dispute; approval before risky actions is **not yet designed** |
+| Mandates and constraints | Agreement, grant limits |
+| Policy separate from reasoning | Cedar |
+| Deterministic access decisions | Cedar |
+| Continuous monitoring | Telemetry, decision log |
+| Immutable evidence independent of the agent | Evidence, within the limits of T9 and T10 |
+
+## Privacy and legal inputs
+
+This is engineering input, not legal advice.
+
+- **Erasure.** [GDPR](https://publications.europa.eu/resource/celex/32016R0679) Article 17 can apply to data in a log. EU [guidelines on blockchain](https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202502_blockchain_v2_en.pdf) treat salted hashes as personal data. Applying them here is our analogy. The design keeps contents and salts deletable.
+- **Scoring people.** [Article 22 and the SCHUFA ruling](https://publications.europa.eu/resource/celex/62021CJ0634) may reach reputation about a sole trader. Figures must be explainable and open to challenge.
+- **Log retention.** The [EU AI Act](https://publications.europa.eu/resource/celex/32024R1689) requires at least six months of logs for high-risk systems. [Regulation 2026/1744](https://publications.europa.eu/resource/celex/32026R1744) moved those duties to 2027-12-02 and 2028-08-02. Retention will be configurable. Using BothSigned does not make anyone compliant.
+- **Payments.** BothSigned never holds funds. Licensing rules were not researched.
+
+Not researched: the EU Cyber Resilience Act, and privacy law outside the EU.
+
+## Needs independent review
+
+Before any production-ready claim: the evidence format and verifier, the token flow, grant comparison, row-level security policies, and outbound request filtering.

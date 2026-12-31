@@ -1,0 +1,80 @@
+# Local development. See docs/DEVELOPMENT.md. Not a production configuration (Phase 13).
+name: bothsigned
+
+x-server:
+  &server # No shared `image:` name. Services that build the same tag at once can fail on a first run.
+  build: .
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+x-health: &health
+  interval: 5s
+  timeout: 4s
+  retries: 12
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run pnpm setup:env first}
+      BOTHSIGNED_DB: bothsigned
+      BOTHSIGNED_OWNER_PASSWORD: ${BOTHSIGNED_OWNER_PASSWORD:?run pnpm setup:env first}
+      BOTHSIGNED_APP_PASSWORD: ${BOTHSIGNED_APP_PASSWORD:?run pnpm setup:env first}
+      BOTHSIGNED_WORKER_PASSWORD: ${BOTHSIGNED_WORKER_PASSWORD:?run pnpm setup:env first}
+    ports: ['127.0.0.1:${POSTGRES_PORT:-55432}:5432']
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./deploy/postgres/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
+    healthcheck:
+      <<: *health
+      # Over TCP, so the temporary server used during first-time setup does not count as ready.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'bothsigned']
+
+  valkey:
+    image: valkey/valkey:9-alpine
+    # BullMQ needs noeviction: evicting keys would lose jobs.
+    command: ['valkey-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports: ['127.0.0.1:${VALKEY_PORT:-56379}:6379']
+    volumes: ['valkey:/data']
+    healthcheck:
+      <<: *health
+      test: ['CMD', 'valkey-cli', 'ping']
+
+  migrate:
+    <<: *server
+    command: ['node', 'dist/main.migrate.js']
+    environment:
+      OWNER_DATABASE_URL: postgres://bothsigned_owner:${BOTHSIGNED_OWNER_PASSWORD}@postgres:5432/bothsigned
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *server
+    environment:
+      HTTP_HOST: 0.0.0.0
+      APP_DATABASE_URL: postgres://bothsigned_app:${BOTHSIGNED_APP_PASSWORD}@postgres:5432/bothsigned
+      VALKEY_URL: redis://valkey:6379
+    ports: ['127.0.0.1:${API_PORT:-3000}:3000']
+    depends_on: &ready
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    healthcheck:
+      <<: *health
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health/ready']
+
+  worker:
+    <<: *server
+    command: ['node', 'dist/main.worker.js']
+    environment:
+      WORKER_DATABASE_URL: postgres://bothsigned_worker:${BOTHSIGNED_WORKER_PASSWORD}@postgres:5432/bothsigned
+      VALKEY_URL: redis://valkey:6379
+    depends_on: *ready
+    healthcheck:
+      <<: *health
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3001/health/ready']
+
+volumes:
+  postgres:
+  valkey:

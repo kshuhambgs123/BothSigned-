@@ -1,0 +1,32 @@
+module.exports = {
+  forbidden: [
+    { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
+    {
+      name: 'evidence-stands-alone',
+      comment: 'The evidence library must run without the server.',
+      severity: 'error',
+      from: { path: '^packages/evidence/src' },
+      to: {
+        path: '(^apps/|^packages/(?!evidence)|@nestjs|kysely|bullmq|ioredis|node_modules/pg/)',
+      },
+    },
+    {
+      name: 'packages-do-not-use-apps',
+      severity: 'error',
+      from: { path: '^packages/' },
+      to: { path: '^apps/' },
+    },
+    {
+      name: 'platform-is-the-bottom-layer',
+      severity: 'error',
+      from: { path: '^apps/server/src/platform/' },
+      to: { path: '^apps/server/src/(?!platform/)' },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '(^|/)dist/' },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.base.json' },
+  },
+};

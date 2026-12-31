@@ -1,0 +1,44 @@
+{
+  "name": "bothsigned-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": "^24.11.0 || ^26.0.0"
+  },
+  "scripts": {
+    "setup:env": "node scripts/create-env.mjs",
+    "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm deps:check && pnpm licenses:check && pnpm secrets:check",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "deps:check": "depcruise --config .dependency-cruiser.cjs apps packages",
+    "licenses:check": "node scripts/check-licenses.mjs",
+    "secrets:check": "node scripts/check-secrets.mjs",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "infra:up": "docker compose up -d --wait postgres valkey",
+    "infra:down": "docker compose down",
+    "db:migrate": "pnpm --filter @bothsigned/server db:migrate",
+    "dev:api": "pnpm --filter @bothsigned/server dev:api",
+    "dev:worker": "pnpm --filter @bothsigned/server dev:worker"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@swc/core": "1.16.32",
+    "@types/node": "24",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0",
+    "typescript-eslint": "8.79.0",
+    "unplugin-swc": "2.0.0",
+    "vite": "8.3.0",
+    "vitest": "5.0.1"
+  }
+}
