@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { compactVerify } from 'jose';
 import { createHash, randomBytes } from 'node:crypto';
@@ -15,6 +16,7 @@ import {
   type Db,
   type Tx,
 } from '../platform/database.js';
+import { ConfigError } from '../platform/config.js';
 import type { PageQuery } from '../platform/validation.js';
 import { DATABASE } from '../platform/tokens.js';
 import { agentUri } from './agent-uri.js';
@@ -45,14 +47,44 @@ export interface RegisterKeyInput {
 }
 
 @Injectable()
-export class AgentsService {
+export class AgentsService implements OnApplicationBootstrap {
   constructor(
     @Inject(DATABASE) private readonly db: Db,
     @Inject(PUBLIC_URL) private readonly publicUrl: string,
   ) {}
 
+  async onApplicationBootstrap(): Promise<void> {
+    try {
+      await this.checkPublicUrl(this.db);
+    } catch (error) {
+      // During a database outage the server still starts. Creating an agent checks again.
+      if (error instanceof ConfigError) throw error;
+    }
+  }
+
+  /** The address is part of every agent's ID, so changing it would break all of them. */
+  private async checkPublicUrl(db: Db | Tx): Promise<void> {
+    const saved = await db
+      .selectFrom('identity.deployment')
+      .select('public_url')
+      .executeTakeFirst();
+    if (saved && saved.public_url !== this.publicUrl) {
+      throw new ConfigError(
+        `PUBLIC_URL is ${this.publicUrl}, but agents were already registered under ` +
+          `${saved.public_url}. Changing it would break their IDs. Set it back to that address.`,
+      );
+    }
+  }
+
   create(caller: DeveloperPrincipal, name: string) {
     return withOrganization(this.db, caller.organizationId, async (tx) => {
+      // Fixed by the first agent, so the address can still be changed before that.
+      await tx
+        .insertInto('identity.deployment')
+        .values({ public_url: this.publicUrl })
+        .onConflict((c) => c.doNothing())
+        .execute();
+      await this.checkPublicUrl(tx);
       const agent = await tx
         .insertInto('identity.agent')
         .values({ organization_id: caller.organizationId, name })

@@ -112,6 +112,7 @@ Send `Authorization: DPoP <token>` and a **new** proof for each request. This pr
 | `POST /v1/agents/{id}/key-challenges`, `keys`, `keys/{keyId}/revoke` | Owner, admin | Key management |
 | `GET /v1/agent` | Agent | Who the server thinks is calling |
 | `GET /v1/organizations/{id}/agents/{id}` | Public | Status, organization name and key history |
+| `GET /v1/openapi.json` | Public | OpenAPI 3.1 description of every endpoint |
 | `POST /oauth/token` | Agent | Sign in |
 | `GET /.well-known/oauth-authorization-server`, `jwks.json` | Public | Server details and public keys |
 
@@ -139,7 +140,7 @@ Errors use [problem details](https://www.rfc-editor.org/info/rfc9457), except at
 
 ## Data
 
-All tables are in the PostgreSQL schema `identity`: `organization`, `developer`, `api_key`, `agent`, `agent_key`, `key_challenge`, `audit_event` and `server_key`. Row-level security limits every table except `server_key` (which has no tenant data) to one organization per transaction. The API's database role cannot edit or delete audit events, and database triggers prevent undoing a revocation.
+All tables are in the PostgreSQL schema `identity`: `organization`, `developer`, `api_key`, `agent`, `agent_key`, `key_challenge`, `audit_event`, `server_key` and `deployment` (the public address). Row-level security limits every table except the last two, which have no tenant data, to one organization per transaction. The API's database role cannot edit or delete audit events, and database triggers prevent undoing a revocation.
 
 ## Security notes
 
@@ -152,24 +153,34 @@ All tables are in the PostgreSQL schema `identity`: `organization`, `developer`,
 
 | Setting | Meaning |
 |---|---|
-| `PUBLIC_URL` | Address clients use. **Part of every agent ID, so changing it breaks all agents.** HTTPS is required except on the local machine |
+| `PUBLIC_URL` | Address clients use. **Part of every agent ID.** Choose the final domain before creating the first agent; after that, the server refuses to start with a different one. HTTPS is required except on the local machine |
 | `KEY_ENCRYPTION_KEY` | 64 hex characters. Keep it outside the database backup |
 | `TRUST_PROXY` | Number of reverse proxies. If wrong, rate limits count the wrong address |
 | `RATE_LIMIT_PER_MINUTE` | Per client address. Sign-in is allowed a fifth of this |
 
-`admin rotate-server-key` changes the server's signing key. Tokens from the old key work until they expire.
+## Operator tasks
+
+Run these as `docker compose exec api node dist/main.admin.js <command>`, or `pnpm admin <command>` from source.
+
+| Situation | Command |
+|---|---|
+| A developer lost their API key | `create-api-key --organization <id> --email <email>`. Add `--revoke-old` if the old keys may be in someone else's hands. **Confirm who is asking first**; the command cannot |
+| Routine change of the server's signing key | `rotate-server-key`. The old key is accepted for 15 more minutes, so nobody is signed out |
+| The server's signing key may have leaked | `rotate-server-key --withdraw-old`. All older keys stop being accepted within 5 seconds, and agents must sign in again |
+| `KEY_ENCRYPTION_KEY` may have leaked, or must change | Set the new value, run `rotate-server-key --withdraw-old` with it, then restart the API. Sign-in fails between the last two steps. With Compose, use `docker compose run --rm api node dist/main.admin.js ...` so the command sees the new value |
+| An organization must be stopped | `suspend-organization --id <id>`, undone by `activate-organization` |
 
 ## Known limitations
 
 - Whoever steals an agent's private key can sign in until the key is revoked.
 - A developer API key works for anyone who has it. Give keys an expiry date and store them safely.
-- An owner who loses the only API key cannot recover access; there is no command for this yet.
 - Agents cannot rotate their own keys. A developer must do it.
 - If Valkey loses its data, a copied message could be used again until it expires (minutes).
 - If Valkey is down, rate limits are not applied, though sign-in is refused.
-- If the server's own signing key leaks, rotation still accepts the old key for 15 minutes. There is no emergency removal, and `KEY_ENCRYPTION_KEY` cannot be changed without losing the stored keys.
+- Nothing notices a leaked server key by itself. Until the operator withdraws it, its holder can create tokens for any agent.
+- Changing `KEY_ENCRYPTION_KEY` signs out every agent.
 - Failed sign-ins appear in the server log but not in the audit log.
-- Domain verification (Phase 3) and an OpenAPI document do not exist yet.
+- Domain verification does not exist yet (Phase 3).
 
 ## Tests
 

@@ -54,7 +54,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/info/rfc9457) problem details w
 
 ## Adding to the server
 
-- **Endpoint:** declare who may call it with `@Public()`, `@AgentOnly()` or `@Allow(permission)`. Without one it refuses everyone. Validate input with `new Valid(schema)`.
+- **Endpoint:** declare who may call it with `@Public()`, `@AgentOnly()` or `@Allow(permission)`. Without one it refuses everyone. Describe it with `@Documented(summary, responseSchema)`, which feeds `/v1/openapi.json`. Validate input with `new Valid(schema)`.
 - **Tenant data:** use `withOrganization(db, organizationId, tx => ...)`. Without it, queries return no rows.
 - **Migration:** add the next numbered file in `apps/server/migrations`. Applied files must not change. There are no down migrations.
 - **Event:** call `recordEvent` inside the transaction that makes the change. Handlers run at least once, but their database work commits once.
@@ -66,6 +66,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/info/rfc9457) problem details w
 | `run pnpm setup:env first` | Create `.env` as above |
 | `password authentication failed` | `.env` was recreated after the database. `docker compose down --volumes` **deletes all local data**; then start again |
 | `KEY_ENCRYPTION_KEY does not match` | `.env` was recreated after the database. Restore the old value, or delete the local data as above |
+| `agents were already registered under` | `PUBLIC_URL` changed. Set it back to the address in the message |
 | Settings are missing after an update | `.env` is never overwritten. Compare it with `.env.example` and add the new settings |
 | Port already in use | Change the port in `.env`, and in the matching URLs |
 | Integration tests cannot start | Check that Docker is running |

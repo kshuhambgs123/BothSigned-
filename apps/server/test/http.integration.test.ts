@@ -5,11 +5,13 @@ import { ApiModule, WorkerModule } from '../src/app.modules.js';
 import { loadConfig } from '../src/platform/config.js';
 import { createHttpApp } from '../src/platform/http-app.js';
 import { createLogger } from '../src/platform/logger.js';
+import { PUBLIC_URL } from './identity-client.js';
 
 const lines: string[] = [];
 const logger = createLogger('info', 'test', { write: (line) => void lines.push(line) });
 const identitySettings = {
-  PUBLIC_URL: 'http://127.0.0.1:3000',
+  // The same address as in the other files, because they share a database.
+  PUBLIC_URL,
   KEY_ENCRYPTION_KEY: 'ab'.repeat(32),
 };
 const env = () => ({

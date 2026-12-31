@@ -84,7 +84,7 @@ Several of these also map to the [OWASP Top 10 for Agentic Applications](https:/
 | T22 | Parameterized queries, schema validation that rejects unknown fields | |
 | T23 | Log redaction, no query strings in logs, tests | Secrets inside free text |
 | T24 | Lockfile, license, secret and vulnerability checks in CI | Pinned CI action hashes, signed releases |
-| T25 | Signing keys encrypted in the database; rotation command | KMS option, emergency removal, changing the encryption key |
+| T25 | Signing keys encrypted in the database; rotation, immediate withdrawal and change of the encryption key by command | KMS option, detection of misuse |
 
 ## NIST design tenets
 

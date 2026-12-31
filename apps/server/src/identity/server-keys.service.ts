@@ -15,7 +15,8 @@ import { DATABASE } from '../platform/tokens.js';
 import { ENCRYPTION_KEY } from './tokens.js';
 
 const LOCK_ID = 727_002;
-const REFRESH_MS = 60_000;
+/** Also how long another process may go on accepting a key that was withdrawn. */
+const REFRESH_MS = 5_000;
 /** Longer than any access token lives, so tokens signed before a rotation stay valid. */
 const RETIRE_AFTER_MS = 15 * 60_000;
 
@@ -59,7 +60,7 @@ export class ServerKeysService implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     try {
       await this.load();
-      if (this.keys.length === 0) await this.rotate(true);
+      if (this.keys.length === 0) await this.rotate({ onlyIfNone: true });
     } catch (cause) {
       // A database outage at startup is reported by the readiness check, and loading is retried.
       if (cause instanceof WrongEncryptionKey) throw cause;
@@ -70,7 +71,7 @@ export class ServerKeysService implements OnApplicationBootstrap {
     await this.refresh(REFRESH_MS);
     const [newest] = this.keys;
     if (newest) return newest;
-    await this.rotate(true);
+    await this.rotate({ onlyIfNone: true });
     if (!this.keys[0]) throw new Error('No server signing key is available');
     return this.keys[0];
   }
@@ -80,7 +81,7 @@ export class ServerKeysService implements OnApplicationBootstrap {
     const find = () => this.keys.find((k) => k.kid === kid)?.publicKey ?? null;
     await this.refresh(REFRESH_MS);
     if (find()) return find();
-    await this.refresh(5_000);
+    await this.refresh(1_000);
     return find();
   }
 
@@ -89,8 +90,12 @@ export class ServerKeysService implements OnApplicationBootstrap {
     return this.keys.map((k) => k.publicJwk);
   }
 
-  /** Adds a new signing key and lets the old ones expire. */
-  async rotate(onlyIfNone = false): Promise<void> {
+  /**
+   * Adds a new signing key. The old ones stay valid for a while, unless `withdrawOld` is set
+   * because they may have leaked. Old keys are never decrypted here, so withdrawing them also
+   * allows KEY_ENCRYPTION_KEY to be changed.
+   */
+  async rotate({ onlyIfNone = false, withdrawOld = false } = {}): Promise<void> {
     await this.db.transaction().execute(async (tx) => {
       await sql`select pg_advisory_xact_lock(${LOCK_ID})`.execute(tx);
       if (onlyIfNone && (await activeKeys(tx)).length > 0) return;
@@ -99,8 +104,12 @@ export class ServerKeysService implements OnApplicationBootstrap {
       const kid = keyIdOf(jwk);
       await tx
         .updateTable('identity.server_key')
-        .set({ retire_at: new Date(Date.now() + RETIRE_AFTER_MS) })
-        .where('retire_at', 'is', null)
+        .set({ retire_at: new Date(Date.now() + (withdrawOld ? 0 : RETIRE_AFTER_MS)) })
+        .where((w) =>
+          withdrawOld
+            ? w.or([w('retire_at', 'is', null), w('retire_at', '>', new Date())])
+            : w('retire_at', 'is', null),
+        )
         .execute();
       await tx
         .insertInto('identity.server_key')

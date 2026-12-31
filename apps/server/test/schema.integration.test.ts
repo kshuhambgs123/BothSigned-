@@ -9,6 +9,7 @@ import { recordEvent } from '../src/events/outbox.js';
 import { createDatabase, withOrganization, type Db } from '../src/platform/database.js';
 import { migrate } from '../src/platform/migrate.js';
 import { MIGRATIONS } from './containers.js';
+import { emptyDatabase } from './empty-database.js';
 
 let app: Db;
 let owner: pg.Client;
@@ -76,7 +77,11 @@ describe('tenant isolation enforced by PostgreSQL', () => {
         and not (c.relrowsecurity and c.relforcerowsecurity
                  and exists (select 1 from pg_policy p where p.polrelid = c.oid))
       order by 1`);
-    expect(rows.map((r) => r.name)).toEqual(['core.processed_event', 'identity.server_key']);
+    expect(rows.map((r) => r.name)).toEqual([
+      'core.processed_event',
+      'identity.deployment',
+      'identity.server_key',
+    ]);
   });
 
   it('gives runtime roles no way around the policies', async () => {
@@ -119,16 +124,6 @@ it('has TypeScript table types that match the real columns', async () => {
 });
 
 describe('migrations', () => {
-  async function emptyDatabase(): Promise<string> {
-    const name = `m_${randomUUID().replaceAll('-', '')}`;
-    const admin = new pg.Client({ connectionString: inject('admin') });
-    await admin.connect();
-    await admin.query(`create database ${name} owner bothsigned_owner`);
-    await admin.end();
-    const url = new URL(inject('owner'));
-    url.pathname = `/${name}`;
-    return url.href;
-  }
   async function copyOfMigrations() {
     const dir = await mkdtemp(join(tmpdir(), 'migrations-'));
     await cp(MIGRATIONS, dir, { recursive: true });
@@ -138,7 +133,11 @@ describe('migrations', () => {
   it('applies once when two processes start together', async () => {
     const url = await emptyDatabase();
     const runs = await Promise.all([migrate(url, MIGRATIONS), migrate(url, MIGRATIONS)]);
-    expect(runs.flat().sort()).toEqual(['0001_foundation.sql', '0002_identity.sql']);
+    expect(runs.flat().sort()).toEqual([
+      '0001_foundation.sql',
+      '0002_identity.sql',
+      '0003_deployment.sql',
+    ]);
   });
 
   it('rolls back a broken migration completely', async () => {
@@ -155,7 +154,7 @@ describe('migrations', () => {
       "select to_regclass('half_done') as t, (select count(*)::int from schema_migration) as n",
     );
     await client.end();
-    expect(rows).toEqual([{ t: null, n: 2 }]);
+    expect(rows).toEqual([{ t: null, n: 3 }]);
   });
 
   it('refuses edited history and a database newer than the code', async () => {

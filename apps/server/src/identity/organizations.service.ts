@@ -60,6 +60,32 @@ export class OrganizationsService {
     });
   }
 
+  /** Used by the operator when a developer has lost every API key. */
+  async issueRecoveryKey(organizationId: string, email: string, revokeOld: boolean) {
+    const actor: Actor = { kind: 'operator', organizationId };
+    return withOrganization(this.db, organizationId, async (tx) => {
+      const developer = await tx
+        .selectFrom('identity.developer')
+        .select('id')
+        .where('email', '=', email.toLowerCase())
+        .where('disabled_at', 'is', null)
+        .executeTakeFirst();
+      if (!developer) throw new NotFoundException('No active developer has this email there');
+      const revoked = revokeOld
+        ? await tx
+            .updateTable('identity.api_key')
+            .set({ revoked_at: new Date() })
+            .where('developer_id', '=', developer.id)
+            .where('revoked_at', 'is', null)
+            .returning('id')
+            .execute()
+        : [];
+      for (const key of revoked) await audit(tx, actor, 'api_key.revoked', key.id);
+      const created = await this.insertApiKey(tx, actor, developer.id, 'Recovery key', null);
+      return { ...created, revoked: revoked.length };
+    });
+  }
+
   async setOrganizationStatus(organizationId: string, status: 'active' | 'suspended') {
     await withOrganization(this.db, organizationId, async (tx) => {
       const updated = await tx

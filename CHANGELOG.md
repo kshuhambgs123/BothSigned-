@@ -10,6 +10,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Agent key registration with proof of possession, rotation with an overlap, and immediate revocation.
 - Agent sign-in with OAuth `private_key_jwt` and DPoP-bound access tokens.
 - Admin commands, rate limiting and an example client.
+- Operator commands to replace a lost API key and to withdraw a leaked server key at once.
+- OpenAPI 3.1 document at `/v1/openapi.json`, generated from the code.
+- The server refuses to start if `PUBLIC_URL` changes after agents were registered.
 - New required settings: `PUBLIC_URL` and `KEY_ENCRYPTION_KEY`.
 - Evidence library: signed and countersigned task records, with offline verification and test vectors. The format is version 0 and will change.
 - `bothsigned-verify` command to check a record or create sample records.

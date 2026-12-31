@@ -91,6 +91,10 @@ export interface Database {
     created_at: CreatedAt;
     retire_at: Date | null;
   };
+  'identity.deployment': {
+    only_row: Generated<boolean>;
+    public_url: string;
+  };
   'core.processed_event': {
     event_id: string;
     handler: string;

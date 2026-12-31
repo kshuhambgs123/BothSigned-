@@ -6,6 +6,7 @@ import { InfoModule } from './info/info.module.js';
 import { APP_GUARD } from '@nestjs/core';
 import { AccessGuard } from './identity/access.guard.js';
 import { IdentityModule } from './identity/identity.module.js';
+import { OpenApiModule } from './openapi/openapi.module.js';
 import type { Config, ServerConfig } from './platform/config.js';
 import { PlatformModule } from './platform/platform.module.js';
 import { RateLimitGuard } from './platform/rate-limit.js';
@@ -21,6 +22,7 @@ export class ApiModule {
         IdentityModule.forRoot(config),
         HealthModule,
         InfoModule,
+        OpenApiModule.forRoot(config.PUBLIC_URL),
       ],
       providers: [
         { provide: RATE_LIMIT, useValue: config.RATE_LIMIT_PER_MINUTE },

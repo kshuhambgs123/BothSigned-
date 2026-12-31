@@ -3,12 +3,19 @@ import type { Response } from 'express';
 import type { Redis } from 'ioredis';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
+import { z } from 'zod';
 import { Public } from '../platform/access.js';
+import { Documented } from '../platform/documented.js';
 import type { Db } from '../platform/database.js';
 import { withTimeout } from '../platform/timeout.js';
 import { DATABASE, LOGGER, VALKEY } from '../platform/tokens.js';
 
 const CHECK_TIMEOUT_MS = 2_000;
+const state = z.enum(['up', 'down']);
+const readiness = z.strictObject({
+  status: z.enum(['ok', 'unavailable']),
+  checks: z.strictObject({ database: state, valkey: state }),
+});
 
 @Public()
 @Controller({ path: 'health', version: VERSION_NEUTRAL })
@@ -21,12 +28,14 @@ export class HealthController {
 
   /** The process is running. It does not look at dependencies, so an outage causes no restarts. */
   @Get('live')
+  @Documented('The process is running', z.strictObject({ status: z.literal('ok') }))
   live() {
     return { status: 'ok' };
   }
 
   /** The process can do useful work now. */
   @Get('ready')
+  @Documented('The process can do useful work', readiness, { alsoStatus: 503 })
   async ready(@Res({ passthrough: true }) response: Response) {
     const [database, valkey] = await Promise.all([
       this.check('database', () => sql`select 1`.execute(this.db)),

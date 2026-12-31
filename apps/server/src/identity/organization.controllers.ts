@@ -12,8 +12,10 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { Allow, Caller, hasPermission, type DeveloperPrincipal } from '../platform/access.js';
+import { Documented } from '../platform/documented.js';
 import { pageQuery, uuid, Valid, type PageQuery } from '../platform/validation.js';
 import { OrganizationsService } from './organizations.service.js';
+import * as shape from './responses.js';
 
 const name = z.string().trim().min(1).max(200);
 const newDeveloper = z.strictObject({
@@ -39,12 +41,14 @@ export class OrganizationController {
 
   @Get()
   @Allow('organization:read')
+  @Documented('Your organization', shape.organization)
   get(@Caller() caller: DeveloperPrincipal) {
     return this.service.getOrganization(caller);
   }
 
   @Get('audit-events')
   @Allow('audit:read')
+  @Documented('Changes in your organization, newest first', shape.items(shape.auditEvent))
   async audit(
     @Caller() caller: DeveloperPrincipal,
     @Query(new Valid(auditQuery)) query: z.infer<typeof auditQuery>,
@@ -59,12 +63,14 @@ export class DevelopersController {
 
   @Get()
   @Allow('organization:read')
+  @Documented('List developers', shape.items(shape.developer))
   async list(@Caller() caller: DeveloperPrincipal, @Query(new Valid(pageQuery)) page: PageQuery) {
     return { items: await this.service.listDevelopers(caller, page) };
   }
 
   @Post()
   @Allow('developers:manage')
+  @Documented('Add a developer', shape.developer)
   create(
     @Caller() caller: DeveloperPrincipal,
     @Body(new Valid(newDeveloper)) body: z.infer<typeof newDeveloper>,
@@ -75,6 +81,7 @@ export class DevelopersController {
   @Post(':id/disable')
   @HttpCode(204)
   @Allow('developers:manage')
+  @Documented('Disable a developer', null)
   disable(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
     return this.service.disableDeveloper(caller, id);
   }
@@ -86,12 +93,14 @@ export class ApiKeysController {
 
   @Get()
   @Allow('organization:read')
+  @Documented('List API keys: your own, or all of them for an owner', shape.items(shape.apiKey))
   async list(@Caller() caller: DeveloperPrincipal, @Query(new Valid(pageQuery)) page: PageQuery) {
     return { items: await this.service.listApiKeys(caller, page, managesAll(caller)) };
   }
 
   @Post()
   @Allow('organization:read')
+  @Documented('Create an API key', shape.createdApiKey)
   create(
     @Caller() caller: DeveloperPrincipal,
     @Body(new Valid(newApiKey)) body: z.infer<typeof newApiKey>,
@@ -110,6 +119,7 @@ export class ApiKeysController {
   @Delete(':id')
   @HttpCode(204)
   @Allow('organization:read')
+  @Documented('Revoke an API key', null)
   revoke(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
     return this.service.revokeApiKey(caller, id, managesAll(caller));
   }

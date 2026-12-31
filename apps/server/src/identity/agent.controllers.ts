@@ -23,11 +23,13 @@ import {
   type AgentPrincipal,
   type DeveloperPrincipal,
 } from '../platform/access.js';
+import { Documented } from '../platform/documented.js';
 import { OAuthError } from '../platform/errors.js';
 import { StricterRateLimit } from '../platform/rate-limit.js';
 import { LOGGER } from '../platform/tokens.js';
 import { pageQuery, uuid, Valid, type PageQuery } from '../platform/validation.js';
 import { AgentsService } from './agents.service.js';
+import * as shape from './responses.js';
 import { ServerKeysService } from './server-keys.service.js';
 import { RejectedCredential, TOKEN_SECONDS, TokensService } from './tokens.service.js';
 import { PUBLIC_URL } from './tokens.js';
@@ -51,6 +53,7 @@ export class AgentsController {
 
   @Post()
   @Allow('agents:manage')
+  @Documented('Create an agent', shape.agent)
   create(
     @Caller() caller: DeveloperPrincipal,
     @Body(new Valid(newAgent)) body: z.infer<typeof newAgent>,
@@ -60,12 +63,14 @@ export class AgentsController {
 
   @Get()
   @Allow('organization:read')
+  @Documented('List agents', shape.items(shape.agent))
   async list(@Caller() caller: DeveloperPrincipal, @Query(new Valid(pageQuery)) page: PageQuery) {
     return { items: await this.agents.list(caller, page) };
   }
 
   @Get(':id')
   @Allow('organization:read')
+  @Documented('An agent and its keys', shape.agentDetails)
   get(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
     return this.agents.get(caller, id);
   }
@@ -73,6 +78,7 @@ export class AgentsController {
   @Post(':id/suspend')
   @HttpCode(200)
   @Allow('agents:manage')
+  @Documented('Suspend an agent', shape.agent)
   suspend(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
     return this.agents.setStatus(caller, id, 'suspended');
   }
@@ -80,6 +86,7 @@ export class AgentsController {
   @Post(':id/resume')
   @HttpCode(200)
   @Allow('agents:manage')
+  @Documented('Resume a suspended agent', shape.agent)
   resume(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
     return this.agents.setStatus(caller, id, 'active');
   }
@@ -88,18 +95,21 @@ export class AgentsController {
   @Post(':id/revoke')
   @HttpCode(200)
   @Allow('agents:manage')
+  @Documented('Revoke an agent permanently', shape.agent)
   revoke(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
     return this.agents.setStatus(caller, id, 'revoked');
   }
 
   @Post(':id/key-challenges')
   @Allow('agents:manage')
+  @Documented('Get a value to sign, before registering a key', shape.challenge)
   challenge(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
     return this.agents.createChallenge(caller, id);
   }
 
   @Post(':id/keys')
   @Allow('agents:manage')
+  @Documented('Register a key, or replace one', shape.agentKey)
   addKey(
     @Caller() caller: DeveloperPrincipal,
     @Param('id', uuid) id: string,
@@ -111,6 +121,7 @@ export class AgentsController {
   @Post(':id/keys/:keyId/revoke')
   @HttpCode(204)
   @Allow('agents:manage')
+  @Documented('Revoke a key permanently', null)
   revokeKey(
     @Caller() caller: DeveloperPrincipal,
     @Param('id', uuid) id: string,
@@ -128,6 +139,7 @@ export class AgentIdentityController {
   /** This address is also the agent's ID, so anyone who has the ID can look up its keys. */
   @Get('organizations/:organizationId/agents/:agentId')
   @Public()
+  @Documented('Public identity of an agent', shape.publicIdentity)
   identity(
     @Param('organizationId', uuid) organizationId: string,
     @Param('agentId', uuid) agentId: string,
@@ -138,6 +150,7 @@ export class AgentIdentityController {
   /** Lets an agent confirm who the server thinks it is. */
   @Get('agent')
   @AgentOnly()
+  @Documented('The agent that is calling', shape.publicIdentity)
   self(@Caller() caller: AgentPrincipal) {
     return this.agents.publicIdentity(caller.organizationId, caller.agentId);
   }
@@ -164,6 +177,7 @@ export class OAuthController {
   @Header('cache-control', 'no-store')
   @StricterRateLimit(5)
   @Public()
+  @Documented('Sign in as an agent', shape.accessToken, { form: tokenRequest })
   async token(@Req() request: Request, @Body() body: unknown) {
     if (!request.is('application/x-www-form-urlencoded')) {
       throw new OAuthError('invalid_request', 'Send the request as a form');
@@ -200,6 +214,7 @@ export class OAuthController {
 
   @Get('.well-known/oauth-authorization-server')
   @Public()
+  @Documented('OAuth server details (RFC 8414)', shape.serverMetadata)
   metadata() {
     const algorithms = ['Ed25519', 'EdDSA', 'ES256'];
     return {
@@ -216,6 +231,7 @@ export class OAuthController {
 
   @Get('.well-known/jwks.json')
   @Public()
+  @Documented('Public keys that verify access tokens', shape.keySet)
   async jwks() {
     const keys = await this.serverKeys.publicKeys();
     return { keys: keys.map((k) => ({ ...k, kid: keyIdOf(k), use: 'sig', alg: 'Ed25519' })) };
