@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { cp, mkdtemp, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -68,16 +68,15 @@ describe('tenant isolation enforced by PostgreSQL', () => {
     );
   });
 
-  it('protects every table that has an organization_id', async () => {
-    const { rows } = await owner.query<{ name: string; safe: boolean }>(`
-      select c.oid::regclass::text as name,
-             c.relrowsecurity and c.relforcerowsecurity
-               and exists (select 1 from pg_policy p where p.polrelid = c.oid) as safe
-      from pg_class c
-      join pg_attribute a on a.attrelid = c.oid and a.attname = 'organization_id'
-      where c.relkind in ('r', 'p') and not a.attisdropped`);
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.filter((r) => !r.safe)).toEqual([]);
+  it('protects every table, except the few that hold no tenant data', async () => {
+    const { rows } = await owner.query<{ name: string }>(`
+      select c.oid::regclass::text as name
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where c.relkind in ('r', 'p') and n.nspname in ('core', 'identity')
+        and not (c.relrowsecurity and c.relforcerowsecurity
+                 and exists (select 1 from pg_policy p where p.polrelid = c.oid))
+      order by 1`);
+    expect(rows.map((r) => r.name)).toEqual(['core.processed_event', 'identity.server_key']);
   });
 
   it('gives runtime roles no way around the policies', async () => {
@@ -100,18 +99,23 @@ describe('tenant isolation enforced by PostgreSQL', () => {
 });
 
 it('has TypeScript table types that match the real columns', async () => {
-  const { rows } = await owner.query<{ t: string; columns: string[] }>(`
+  const { rows } = await owner.query<{ t: string; columns: string }>(`
     select table_schema || '.' || table_name as t,
-           array_agg(column_name::text order by column_name) as columns
-    from information_schema.columns where table_schema = 'core' group by 1 order by 1`);
-  // Update this list and the Database interface together.
-  expect(rows).toEqual([
-    {
-      t: 'core.outbox_event',
-      columns: ['created_at', 'id', 'organization_id', 'payload', 'published_at', 'type'],
-    },
-    { t: 'core.processed_event', columns: ['event_id', 'handler', 'processed_at'] },
-  ]);
+           string_agg(column_name, ' ' order by column_name) as columns
+    from information_schema.columns
+    where table_schema in ('core', 'identity') group by 1 order by 1`);
+  const source = await readFile(new URL('../src/platform/database.ts', import.meta.url), 'utf8');
+  const declared = [...source.matchAll(/^ {2}'([a-z_.]+)': \{\n([\s\S]*?)^ {2}\};/gm)].map(
+    ([, t, body]) => ({
+      t,
+      columns: [...body!.matchAll(/^ {4}(\w+):/gm)]
+        .map((m) => m[1])
+        .sort()
+        .join(' '),
+    }),
+  );
+  expect(declared.length).toBeGreaterThan(5);
+  expect(declared.sort((x, y) => (x.t! < y.t! ? -1 : 1))).toEqual(rows);
 });
 
 describe('migrations', () => {
@@ -134,33 +138,33 @@ describe('migrations', () => {
   it('applies once when two processes start together', async () => {
     const url = await emptyDatabase();
     const runs = await Promise.all([migrate(url, MIGRATIONS), migrate(url, MIGRATIONS)]);
-    expect(runs.flat()).toEqual(['0001_foundation.sql']);
+    expect(runs.flat().sort()).toEqual(['0001_foundation.sql', '0002_identity.sql']);
   });
 
   it('rolls back a broken migration completely', async () => {
     const url = await emptyDatabase();
     const copy = await copyOfMigrations();
     await writeFile(
-      join(copy.dir, '0002_bad.sql'),
+      join(copy.dir, '9998_bad.sql'),
       'create table half_done (id int); select nope;',
     );
-    await expect(migrate(url, copy.url)).rejects.toThrow('0002_bad.sql failed');
+    await expect(migrate(url, copy.url)).rejects.toThrow('9998_bad.sql failed');
     const client = new pg.Client({ connectionString: url });
     await client.connect();
     const { rows } = await client.query(
       "select to_regclass('half_done') as t, (select count(*)::int from schema_migration) as n",
     );
     await client.end();
-    expect(rows).toEqual([{ t: null, n: 1 }]);
+    expect(rows).toEqual([{ t: null, n: 2 }]);
   });
 
   it('refuses edited history and a database newer than the code', async () => {
     const url = await emptyDatabase();
     const copy = await copyOfMigrations();
-    await writeFile(join(copy.dir, '0002_more.sql'), 'select 1;');
+    await writeFile(join(copy.dir, '9999_more.sql'), 'select 1;');
     await migrate(url, copy.url);
     await expect(migrate(url, MIGRATIONS)).rejects.toThrow('newer than this code');
-    await writeFile(join(copy.dir, '0002_more.sql'), 'select 2;');
+    await writeFile(join(copy.dir, '9999_more.sql'), 'select 2;');
     await expect(migrate(url, copy.url)).rejects.toThrow('was changed after it was applied');
   });
 });

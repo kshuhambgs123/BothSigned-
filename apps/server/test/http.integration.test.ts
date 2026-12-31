@@ -8,10 +8,15 @@ import { createLogger } from '../src/platform/logger.js';
 
 const lines: string[] = [];
 const logger = createLogger('info', 'test', { write: (line) => void lines.push(line) });
+const identitySettings = {
+  PUBLIC_URL: 'http://127.0.0.1:3000',
+  KEY_ENCRYPTION_KEY: 'ab'.repeat(32),
+};
 const env = () => ({
   APP_DATABASE_URL: inject('app'),
   WORKER_DATABASE_URL: inject('worker'),
   VALKEY_URL: `${inject('valkey')}/6`,
+  ...identitySettings,
 });
 const http = (app: NestExpressApplication) => request(app.getHttpServer());
 
@@ -65,6 +70,7 @@ describe('when dependencies are down', () => {
     const config = loadConfig('api', {
       APP_DATABASE_URL: 'postgres://bothsigned_app:s3cret@127.0.0.1:1/bothsigned',
       VALKEY_URL: 'redis://127.0.0.1:1',
+      ...identitySettings,
     });
     const silent = createLogger('silent', 'test');
     const app = await createHttpApp(ApiModule.forRoot(config, silent), silent);

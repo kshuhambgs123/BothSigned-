@@ -2,7 +2,7 @@
 
 Open-source, self-hostable infrastructure that gives two organizations one verifiable record of a task their AI agents did for each other: what was agreed, what was delivered, whether it passed the agreed checks, and who accepted it.
 
-> **Early development. Not ready for production.** There is no agent registration, task API or dashboard yet. [PROJECT_STATUS.md](PROJECT_STATUS.md) lists what works. The record format is unstable.
+> **Early development. Not ready for production.** Agents can register and sign in, but there is no task API or dashboard yet. [PROJECT_STATUS.md](PROJECT_STATUS.md) lists what works. The record format is unstable.
 
 ## Try the core idea
 
@@ -29,6 +29,8 @@ docker compose up --build --detach --wait
 curl http://127.0.0.1:3000/health/ready
 ```
 
+[docs/IDENTITY.md](docs/IDENTITY.md#try-it) shows how to create an organization and sign in as an agent.
+
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers running from source, tests and troubleshooting.
 
 ## Documentation
@@ -36,6 +38,7 @@ curl http://127.0.0.1:3000/health/ready
 - [Product vision](docs/PRODUCT_VISION.md) and [requirements](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS/README.md)
 - [Evidence format and verifier](docs/EVIDENCE.md)
+- [Identity and authentication](docs/IDENTITY.md)
 - [Threat model](docs/SECURITY_THREAT_MODEL.md)
 - [Roadmap](docs/ROADMAP.md)
 

@@ -50,6 +50,15 @@ So `packages/evidence` and a small verifier command were added to Phase 1. They 
 6. Changing any byte of a sample record makes verification fail, and published test vectors pass.
 7. No secrets in the repository, checked automatically.
 
+## Phase 2 acceptance
+
+1. Agent registration works.
+2. Identity verification works.
+3. Invalid credentials are rejected.
+4. Revoked credentials cannot authenticate.
+5. Key rotation works.
+6. Security tests pass.
+
 ## Engaging with standards
 
 Starting around Phase 5, and only with the founder's approval, since these are public: comment on [A2A #2483](https://github.com/a2aproject/A2A/issues/2483), and follow the AAIF Attestation & Evidence group and IETF AUDIT.

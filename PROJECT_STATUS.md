@@ -4,44 +4,47 @@ Last updated: 2026-12-31
 
 ## Current phase
 
-**Phase 1, Foundation: complete, except that the CI workflow has not run on GitHub yet.** It needs a pushed repository. Every command it uses for checks, tests and the Compose stack has passed locally. Phase 2 has not started.
+**Phase 2, Identity and authentication: all acceptance criteria pass locally.** GitHub CI has not run on this version yet. Phase 3 (agent registry) has not started.
 
-Phase 0 was approved with the go-ahead for Phase 1.
+Phase 1 is complete. Its CI run on GitHub passed on Node 24 and 26.
 
-## Phase 1 acceptance
+## Phase 2 acceptance
 
 | # | Criterion | Result |
 |---|---|---|
-| 1 | A clean copy starts with documented commands | Passed, both with Docker Compose and from source |
-| 2 | API and worker connect to PostgreSQL and Valkey; health checks report failures | Passed. With Valkey stopped, readiness returned 503 and recovered after a restart |
-| 3 | Lint, types, tests and build pass in CI on Node 24 and 26 | Tests and build passed locally on Node 24.11.1 and 26.15.1; lint and types on 24. **Not yet run on GitHub** |
-| 4 | Invalid configuration stops startup with a clear message | Passed |
-| 5 | One tenant cannot read another's rows, blocked by the database | Passed |
-| 6 | Changing any character of a sample record makes verification fail; test vectors pass | Passed |
-| 7 | No secrets in the repository, checked automatically | Passed |
+| 1 | Agent registration works | Passed, with Ed25519 and P-256 keys |
+| 2 | Identity verification works | Passed, also with an example client that shares no code with the server |
+| 3 | Invalid credentials are rejected | Passed |
+| 4 | Revoked credentials cannot authenticate | Passed. Tokens already issued also stop working |
+| 5 | Key rotation works | Passed, for agents' keys and the server's own |
+| 6 | Security tests pass | Passed |
 
 ## Test results
 
-- 67 of 67 tests passed in 7 files, from clean copies, on Node 24.11.1 and Node 26.15.1, with PostgreSQL 18 and Valkey 9.
+- 155 of 155 tests passed in 9 files, from clean copies, on Node 24.11.1 and Node 26.15.1, with PostgreSQL 18 and Valkey 9.
+- 30 protections were disabled one at a time to see whether the tests notice. 29 were caught. The test for the last one was improved and then caught it in 3 of 3 runs.
+- The example client passed against the Docker Compose stack.
 - `pnpm audit --prod`: no known vulnerabilities on 2026-12-31.
+
+These results do not replace an independent security review.
 
 ## What works
 
+- Organizations, roles, API keys, agents, key management, agent sign-in and audit log ([IDENTITY.md](docs/IDENTITY.md)).
 - Evidence library, offline verifier command and test vectors ([EVIDENCE.md](docs/EVIDENCE.md)).
-- API and worker processes, health checks, structured logs, problem-details errors.
-- Migrations, tenant isolation, outbox and idempotent event handling.
+- API and worker processes, health checks, structured logs, rate limiting, migrations, tenant isolation and event handling.
 
 ## What does not exist yet
 
-Agent registration, authentication, registry, grants, tasks, disputes, reputation, payments, SDK and dashboard.
+Agent registry, grants, tasks, disputes, reputation, payments, SDK and dashboard. A signed-in agent can only read its own identity.
 
 ## Known issues
 
-- No rate limiting, request tracing or OpenAPI document yet.
-- `SECURITY.md` and `CODE_OF_CONDUCT.md` need contact addresses before the project is public.
+- Identity limits are listed in [IDENTITY.md](docs/IDENTITY.md#known-limitations). The most important: an owner who loses the only API key cannot recover access, and there is no emergency removal of a leaked server key.
+- No request tracing or OpenAPI document yet.
+- `SECURITY.md` and `CODE_OF_CONDUCT.md` still need contact addresses, although the repository is public.
 - CI actions are pinned to version tags, not commit hashes.
 - Several standards the design refers to are still drafts.
-- Nothing has been committed to Git.
 
 ## Open questions for the founder
 
@@ -50,9 +53,9 @@ Agent registration, authentication, registry, grants, tasks, disputes, reputatio
 
 ## Next steps
 
-1. Commit, push to a private repository and confirm that CI passes.
-2. Phase 2: organizations, developers, agents, keys and authentication.
+1. Push and confirm that CI passes.
+2. Phase 3: agent registry with A2A Agent Cards, and domain verification.
 
 ## Launch blockers
 
-Everything from Phase 2 on, plus trademark clearance, an independent security review and a legal review.
+Everything from Phase 3 on, plus trademark clearance, an independent security review and a legal review.

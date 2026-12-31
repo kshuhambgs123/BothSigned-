@@ -1,6 +1,6 @@
 # Security Threat Model
 
-> Status: updated for Phase 1. **Only the controls listed under [Implemented so far](#implemented-so-far) exist.** The phase column says when each is due. Review this document at the end of every phase.
+> Status: updated for Phase 2. **Only the controls listed under [Implemented so far](#implemented-so-far) exist.** The phase column says when each is due. Review this document at the end of every phase.
 
 ## What we protect
 
@@ -70,16 +70,21 @@ Several of these also map to the [OWASP Top 10 for Agentic Applications](https:/
 
 ## Implemented so far
 
-| Threat | In place after Phase 1 | Still missing |
+| Threat | In place after Phase 2 | Still missing |
 |---|---|---|
-| T1 | Row-level security, separate database roles, a test that every tenant table is protected | Per-endpoint tests (no tenant endpoints exist yet) |
+| T1 | Row-level security, separate database roles, a test that every tenant table is protected, cross-tenant tests of the identity endpoints | Shared-task rules |
+| T2 | 5-minute tokens bound to a key with DPoP; key status checked on every request | Developer API keys are not bound to anything |
+| T3 | Single-use assertions and proofs; sign-in stops if this cannot be checked | Idempotency keys; server-provided DPoP nonces |
+| T4 | Proof of possession with a single-use challenge; a key can be registered only once | Domain verification |
+| T5 | Immediate, permanent revocation; public key history | Checkpoints |
 | T8 | The evidence library reports authenticity and correctness separately | API and dashboard |
 | T9, T10 | Hash-linked records; the verifier can compare an expected last record | Checkpoints, deadlines, server observations |
 | T11, T12 | Exact-byte signatures, one canonical encoding, test vectors, criteria inside the signed agreement | Second implementation |
-| T21 | 100 KB body limit, request and header timeouts | **Rate limiting** |
-| T22 | Parameterized queries, strict parsing in the evidence library | Request validation (no request bodies exist yet) |
+| T21 | Body limits, request and header timeouts, page limits, rate limit per client address | Limits per organization; attackers with many addresses |
+| T22 | Parameterized queries, schema validation that rejects unknown fields | |
 | T23 | Log redaction, no query strings in logs, tests | Secrets inside free text |
 | T24 | Lockfile, license, secret and vulnerability checks in CI | Pinned CI action hashes, signed releases |
+| T25 | Signing keys encrypted in the database; rotation command | KMS option, emergency removal, changing the encryption key |
 
 ## NIST design tenets
 

@@ -26,7 +26,8 @@
     "infra:down": "docker compose down",
     "db:migrate": "pnpm --filter @bothsigned/server db:migrate",
     "dev:api": "pnpm --filter @bothsigned/server dev:api",
-    "dev:worker": "pnpm --filter @bothsigned/server dev:worker"
+    "dev:worker": "pnpm --filter @bothsigned/server dev:worker",
+    "admin": "pnpm --silent --filter @bothsigned/server admin"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

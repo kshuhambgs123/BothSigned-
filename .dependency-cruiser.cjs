@@ -22,6 +22,13 @@ module.exports = {
       from: { path: '^apps/server/src/platform/' },
       to: { path: '^apps/server/src/(?!platform/)' },
     },
+    {
+      name: 'identity-uses-only-platform',
+      comment: 'Module order is described in docs/ARCHITECTURE.md.',
+      severity: 'error',
+      from: { path: '^apps/server/src/identity/' },
+      to: { path: '^apps/server/src/(?!platform/|identity/)' },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

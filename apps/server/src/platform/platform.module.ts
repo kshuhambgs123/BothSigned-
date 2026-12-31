@@ -3,11 +3,7 @@ import { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import type { ServerConfig } from './config.js';
 import { createDatabase, type Db } from './database.js';
-
-export const CONFIG = Symbol('config');
-export const LOGGER = Symbol('logger');
-export const DATABASE = Symbol('database');
-export const VALKEY = Symbol('valkey');
+import { DATABASE, LOGGER, VALKEY } from './tokens.js';
 
 /** Shared connections. They close last, after the modules that use them have stopped. */
 @Module({})
@@ -22,7 +18,6 @@ export class PlatformModule implements OnApplicationShutdown {
       module: PlatformModule,
       global: true,
       providers: [
-        { provide: CONFIG, useValue: config },
         { provide: LOGGER, useValue: logger },
         {
           provide: DATABASE,
@@ -43,7 +38,7 @@ export class PlatformModule implements OnApplicationShutdown {
           },
         },
       ],
-      exports: [CONFIG, LOGGER, DATABASE, VALKEY],
+      exports: [LOGGER, DATABASE, VALKEY],
     };
   }
 

@@ -8,6 +8,7 @@ const PATTERNS = [
   /\bgh[pousr]_[A-Za-z0-9]{36,}\b/,
   /\bnpm_[A-Za-z0-9]{36}\b/,
   /\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\b/,
+  /\bbsk_[0-9a-f]{32}_[0-9a-f]{32}_[0-9a-f]{64}\b/, // our own API keys
   /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
   /"d"\s*:\s*"[A-Za-z0-9_-]{40,}"/, // private part of a JSON Web Key
 ];

@@ -9,7 +9,7 @@ import { Queue, Worker } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import type { Db } from '../platform/database.js';
-import { DATABASE, LOGGER, VALKEY } from '../platform/platform.module.js';
+import { DATABASE, LOGGER, VALKEY } from '../platform/tokens.js';
 import { processEvent, type EventHandler } from './handlers.js';
 import { EVENT_QUEUE, publishPending, type DomainEvent } from './outbox.js';
 

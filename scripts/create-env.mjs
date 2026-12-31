@@ -7,7 +7,7 @@ const passwords = new Map();
 const text = readFileSync(new URL('.env.example', root), 'utf8').replace(
   /<(\w+)>/g,
   (_match, name) => {
-    if (!passwords.has(name)) passwords.set(name, randomBytes(24).toString('hex'));
+    if (!passwords.has(name)) passwords.set(name, randomBytes(32).toString('hex'));
     return passwords.get(name);
   },
 );

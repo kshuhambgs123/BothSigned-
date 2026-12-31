@@ -10,7 +10,7 @@ COPY packages/verifier-cli/package.json packages/verifier-cli/
 RUN pnpm install --frozen-lockfile
 COPY apps apps
 COPY packages packages
-RUN pnpm --filter @bothsigned/server build && pnpm --filter @bothsigned/server --prod deploy /out
+RUN pnpm --filter @bothsigned/server... build && pnpm --filter @bothsigned/server --prod deploy /out
 
 FROM node:${NODE_VERSION}-alpine
 ENV NODE_ENV=production

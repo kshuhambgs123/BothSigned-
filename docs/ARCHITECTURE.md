@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: accepted design. Implemented so far: the process structure, tenant isolation, outbox, health checks and the evidence library (see [PROJECT_STATUS](../PROJECT_STATUS.md)). The rest is planned. The reasoning behind each choice is in [DECISIONS](DECISIONS/README.md).
+> Status: accepted design. Implemented so far: the process structure, tenant isolation, outbox, health checks, the evidence library and the Identity module (see [PROJECT_STATUS](../PROJECT_STATUS.md)). The rest is planned. The reasoning behind each choice is in [DECISIONS](DECISIONS/README.md).
 
 ## Shape of the system
 
@@ -78,7 +78,7 @@ Rules that keep modules separable:
 
 ```text
 apps/
-  server/       One NestJS codebase with three entry points: API, worker, migrations
+  server/       One NestJS codebase with four entry points: API, worker, migrations, admin commands
   dashboard/    Planned, Phase 10
 packages/
   evidence/     Statement types, signing, verification, test vectors. No NestJS, no database
@@ -150,6 +150,8 @@ The offline verifier reports these separately and never merges them into one "va
 - Two colluding parties can sign a false record.
 
 ## Identity and authentication
+
+Implemented; [IDENTITY.md](IDENTITY.md) has the details.
 
 - Agent identifiers are URIs containing a random UUID. They carry no trust meaning.
 - An agent registers a public key by signing a server challenge.

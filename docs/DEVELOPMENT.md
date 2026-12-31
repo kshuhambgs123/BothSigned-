@@ -14,6 +14,7 @@ pnpm setup:env      # creates .env once; never overwrites it
 pnpm infra:up       # PostgreSQL on 55432, Valkey on 56379, local access only
 pnpm db:migrate
 pnpm dev:api        # http://127.0.0.1:3000
+pnpm admin create-organization --name Acme --owner-name Olga --owner-email olga@example.com
 pnpm dev:worker     # http://127.0.0.1:3001, in a second terminal
 ```
 
@@ -28,6 +29,8 @@ To run everything in containers: `docker compose up --build --detach --wait`.
 | `GET /health/live` | Both | The process is running |
 | `GET /health/ready` | Both | PostgreSQL and Valkey answer. Returns 503 if either does not |
 | `GET /v1/info` | API | API version |
+
+[IDENTITY.md](IDENTITY.md) lists the endpoints for organizations, agents and sign-in.
 
 Errors use [RFC 9457](https://www.rfc-editor.org/info/rfc9457) problem details with a `requestId` that also appears in the logs.
 
@@ -51,6 +54,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/info/rfc9457) problem details w
 
 ## Adding to the server
 
+- **Endpoint:** declare who may call it with `@Public()`, `@AgentOnly()` or `@Allow(permission)`. Without one it refuses everyone. Validate input with `new Valid(schema)`.
 - **Tenant data:** use `withOrganization(db, organizationId, tx => ...)`. Without it, queries return no rows.
 - **Migration:** add the next numbered file in `apps/server/migrations`. Applied files must not change. There are no down migrations.
 - **Event:** call `recordEvent` inside the transaction that makes the change. Handlers run at least once, but their database work commits once.
@@ -61,6 +65,8 @@ Errors use [RFC 9457](https://www.rfc-editor.org/info/rfc9457) problem details w
 |---|---|
 | `run pnpm setup:env first` | Create `.env` as above |
 | `password authentication failed` | `.env` was recreated after the database. `docker compose down --volumes` **deletes all local data**; then start again |
+| `KEY_ENCRYPTION_KEY does not match` | `.env` was recreated after the database. Restore the old value, or delete the local data as above |
+| Settings are missing after an update | `.env` is never overwritten. Compare it with `.env.example` and add the new settings |
 | Port already in use | Change the port in `.env`, and in the matching URLs |
 | Integration tests cannot start | Check that Docker is running |
 | Containers exit at once with code 0 and no logs | A full disk can leave empty files in the image. Free some space, then run `docker compose build --no-cache` |

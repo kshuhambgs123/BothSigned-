@@ -5,7 +5,24 @@ import { createLogger } from '../src/platform/logger.js';
 const valid = {
   APP_DATABASE_URL: 'postgres://u:p@localhost/db',
   VALKEY_URL: 'redis://localhost:6379',
+  PUBLIC_URL: 'http://127.0.0.1:3000',
+  KEY_ENCRYPTION_KEY: 'ab'.repeat(32),
 };
+
+it.each([
+  'http://example.com',
+  'https://example.com/path',
+  'https://example.com/?q=1',
+  'https://user:pw@example.com',
+  'ftp://example.com',
+])('refuses %s as the public address', (PUBLIC_URL) => {
+  expect(() => loadConfig('api', { ...valid, PUBLIC_URL })).toThrow('PUBLIC_URL');
+});
+
+it('removes a trailing slash from the public address', () => {
+  const config = loadConfig('api', { ...valid, PUBLIC_URL: 'https://api.example.com/' });
+  expect(config.PUBLIC_URL).toBe('https://api.example.com');
+});
 
 it('fills in safe defaults', () => {
   expect(loadConfig('api', valid)).toMatchObject({ HTTP_HOST: '127.0.0.1', PORT: 3000 });

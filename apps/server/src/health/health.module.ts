@@ -3,25 +3,14 @@ import type { Response } from 'express';
 import type { Redis } from 'ioredis';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
+import { Public } from '../platform/access.js';
 import type { Db } from '../platform/database.js';
-import { DATABASE, LOGGER, VALKEY } from '../platform/platform.module.js';
+import { withTimeout } from '../platform/timeout.js';
+import { DATABASE, LOGGER, VALKEY } from '../platform/tokens.js';
 
 const CHECK_TIMEOUT_MS = 2_000;
 
-async function withTimeout(work: Promise<unknown>): Promise<void> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      reject(new Error('Health check timed out'));
-    }, CHECK_TIMEOUT_MS);
-  });
-  try {
-    await Promise.race([work, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
+@Public()
 @Controller({ path: 'health', version: VERSION_NEUTRAL })
 export class HealthController {
   constructor(
@@ -50,7 +39,7 @@ export class HealthController {
 
   private async check(name: string, probe: () => Promise<unknown>): Promise<'up' | 'down'> {
     try {
-      await withTimeout(probe());
+      await withTimeout(probe(), CHECK_TIMEOUT_MS);
       return 'up';
     } catch (err) {
       this.logger.warn({ err, dependency: name }, 'Dependency is not ready');

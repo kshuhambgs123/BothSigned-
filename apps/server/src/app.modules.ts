@@ -3,15 +3,31 @@ import type { Logger } from 'pino';
 import { EventsModule } from './events/events.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InfoModule } from './info/info.module.js';
-import type { ServerConfig } from './platform/config.js';
+import { APP_GUARD } from '@nestjs/core';
+import { AccessGuard } from './identity/access.guard.js';
+import { IdentityModule } from './identity/identity.module.js';
+import type { Config, ServerConfig } from './platform/config.js';
 import { PlatformModule } from './platform/platform.module.js';
+import { RateLimitGuard } from './platform/rate-limit.js';
+import { RATE_LIMIT } from './platform/tokens.js';
 
 @Module({})
 export class ApiModule {
-  static forRoot(config: ServerConfig, logger: Logger): DynamicModule {
+  static forRoot(config: Config<'api'>, logger: Logger): DynamicModule {
     return {
       module: ApiModule,
-      imports: [PlatformModule.forRoot(config, logger), HealthModule, InfoModule],
+      imports: [
+        PlatformModule.forRoot(config, logger),
+        IdentityModule.forRoot(config),
+        HealthModule,
+        InfoModule,
+      ],
+      providers: [
+        { provide: RATE_LIMIT, useValue: config.RATE_LIMIT_PER_MINUTE },
+        // Order matters: limit the rate first, then check who is calling.
+        { provide: APP_GUARD, useClass: RateLimitGuard },
+        { provide: APP_GUARD, useExisting: AccessGuard },
+      ],
     };
   }
 }

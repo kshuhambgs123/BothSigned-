@@ -53,5 +53,11 @@ jobs:
       - run: node scripts/create-env.mjs
       - run: docker compose up --build --detach --wait --wait-timeout 180
       - run: curl --fail http://127.0.0.1:3000/health/ready
+      - name: Sign in as an agent
+        run: |
+          BOTHSIGNED_API_KEY=$(docker compose exec -T api node dist/main.admin.js create-organization \
+            --name CI --owner-name CI --owner-email ci@example.com | sed -n 's/^API key: *//p')
+          export BOTHSIGNED_API_KEY
+          node examples/agent-sign-in.mjs
       - if: failure()
         run: docker compose logs
