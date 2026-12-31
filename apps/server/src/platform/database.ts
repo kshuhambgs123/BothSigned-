@@ -10,6 +10,17 @@ import pg from 'pg';
 import type { PublicJwk } from '@bothsigned/evidence';
 
 type CreatedAt = ColumnType<Date, never, never>;
+/** For views. */
+type ReadOnly<T> = ColumnType<T, never, never>;
+/** The parts of a stored Agent Card that the server reads. The registry validates all of it. */
+export interface AgentCard {
+  name: string;
+  description: string;
+  version: string;
+  supportedInterfaces: Record<string, unknown>[];
+  skills: { id: string; name: string; tags: string[] }[];
+  [field: string]: unknown;
+}
 export type Role = 'owner' | 'admin' | 'member';
 export type AgentStatus = 'active' | 'suspended' | 'revoked';
 
@@ -77,7 +88,7 @@ export interface Database {
   'identity.audit_event': {
     id: Generated<string>;
     organization_id: string;
-    actor_type: 'developer' | 'operator';
+    actor_type: 'developer' | 'operator' | 'agent';
     actor_id: string | null;
     action: string;
     target_id: string;
@@ -90,6 +101,63 @@ export interface Database {
     encrypted_private_key: Buffer;
     created_at: CreatedAt;
     retire_at: Date | null;
+  };
+  'identity.domain': {
+    id: Generated<string>;
+    organization_id: string;
+    domain: string;
+    token: string;
+    verified_at: Date | null;
+    created_at: CreatedAt;
+  };
+  'identity.verified_domain': {
+    organization_id: ReadOnly<string>;
+    domain: ReadOnly<string>;
+  };
+  'identity.public_agent': {
+    agent_id: ReadOnly<string>;
+    organization_id: ReadOnly<string>;
+    organization_name: ReadOnly<string>;
+    verified_domains: ReadOnly<string[]>;
+  };
+  'registry.card_version': {
+    agent_id: string;
+    number: number;
+    organization_id: string;
+    card: ColumnType<AgentCard, string, never>;
+    card_sha256: string;
+    signed_by_key_id: string | null;
+    published_at: CreatedAt;
+  };
+  'registry.listing': {
+    agent_id: string;
+    organization_id: string;
+    position: Generated<string>;
+    status: 'listed' | 'withdrawn';
+    current_number: number;
+    search: string;
+    tags: string[];
+    bindings: string[];
+    updated_at: Date;
+  };
+  'registry.public_listing': {
+    agent_id: ReadOnly<string>;
+    position: ReadOnly<string>;
+    search: ReadOnly<string>;
+    tags: ReadOnly<string[]>;
+    bindings: ReadOnly<string[]>;
+    current_number: ReadOnly<number>;
+    organization_id: ReadOnly<string>;
+    organization_name: ReadOnly<string>;
+    verified_domains: ReadOnly<string[]>;
+  };
+  'registry.public_card_version': {
+    agent_id: ReadOnly<string>;
+    number: ReadOnly<number>;
+    card: ReadOnly<AgentCard>;
+    card_sha256: ReadOnly<string>;
+    signed_by_key_id: ReadOnly<string | null>;
+    published_at: ReadOnly<Date>;
   };
   'identity.deployment': {
     only_row: Generated<boolean>;

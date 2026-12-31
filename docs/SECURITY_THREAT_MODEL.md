@@ -1,6 +1,6 @@
 # Security Threat Model
 
-> Status: updated for Phase 2. **Only the controls listed under [Implemented so far](#implemented-so-far) exist.** The phase column says when each is due. Review this document at the end of every phase.
+> Status: updated for Phase 3. **Only the controls listed under [Implemented so far](#implemented-so-far) exist.** The phase column says when each is due. Review this document at the end of every phase.
 
 ## What we protect
 
@@ -70,16 +70,19 @@ Several of these also map to the [OWASP Top 10 for Agentic Applications](https:/
 
 ## Implemented so far
 
-| Threat | In place after Phase 2 | Still missing |
+| Threat | In place after Phase 3 | Still missing |
 |---|---|---|
-| T1 | Row-level security, separate database roles, a test that every tenant table is protected, cross-tenant tests of the identity endpoints | Shared-task rules |
+| T1 | Row-level security, separate database roles, a test that every tenant table is protected, cross-tenant tests of the identity and registry endpoints | Shared-task rules |
 | T2 | 5-minute tokens bound to a key with DPoP; key status checked on every request | Developer API keys are not bound to anything |
 | T3 | Single-use assertions and proofs; sign-in stops if this cannot be checked | Idempotency keys; server-provided DPoP nonces |
-| T4 | Proof of possession with a single-use challenge; a key can be registered only once | Domain verification |
+| T4 | Proof of possession with a single-use challenge; a key can be registered only once; domain verification by DNS, valid for 90 days | Lookalike names, automatic rechecks |
 | T5 | Immediate, permanent revocation; public key history | Checkpoints |
 | T8 | The evidence library reports authenticity and correctness separately | API and dashboard |
 | T9, T10 | Hash-linked records; the verifier can compare an expected last record | Checkpoints, deadlines, server observations |
 | T11, T12 | Exact-byte signatures, one canonical encoding, test vectors, criteria inside the signed agreement | Second implementation |
+| T15 | BothSigned opens no address from a card or signature. DNS checks only ask for TXT records | Webhooks and calls to agents (Phase 5) |
+| T16 | `jku` is never opened. Only registered keys count | Nothing known |
+| T17 | Length limits; invisible characters and reversed text refused; documented for consumers | Misleading ordinary text cannot be detected |
 | T21 | Body limits, request and header timeouts, page limits, rate limit per client address | Limits per organization; attackers with many addresses |
 | T22 | Parameterized queries, schema validation that rejects unknown fields | |
 | T23 | Log redaction, no query strings in logs, tests | Secrets inside free text |

@@ -30,7 +30,7 @@ To run everything in containers: `docker compose up --build --detach --wait`.
 | `GET /health/ready` | Both | PostgreSQL and Valkey answer. Returns 503 if either does not |
 | `GET /v1/info` | API | API version |
 
-[IDENTITY.md](IDENTITY.md) lists the endpoints for organizations, agents and sign-in.
+[IDENTITY.md](IDENTITY.md) lists the endpoints for organizations, agents and sign-in, and [REGISTRY.md](REGISTRY.md) those for finding agents.
 
 Errors use [RFC 9457](https://www.rfc-editor.org/info/rfc9457) problem details with a `requestId` that also appears in the logs.
 

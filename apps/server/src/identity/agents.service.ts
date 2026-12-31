@@ -131,6 +131,12 @@ export class AgentsService implements OnApplicationBootstrap {
         .selectFrom('identity.organization')
         .select(['id', 'name', 'status'])
         .executeTakeFirstOrThrow();
+      const domains = await tx
+        .selectFrom('identity.verified_domain')
+        .select('domain')
+        .where('organization_id', '=', organizationId)
+        .orderBy('domain')
+        .execute();
       const keys = await tx
         .selectFrom('identity.agent_key')
         .select(['key_id', 'public_jwk', 'valid_from', 'expires_at', 'revoked_at'])
@@ -140,11 +146,21 @@ export class AgentsService implements OnApplicationBootstrap {
       return {
         id: agentUri(this.publicUrl, organizationId, agentId),
         status: organization.status === 'active' ? agent.status : 'suspended',
-        // The operator of this deployment entered this name. Nobody has checked it further.
-        organization: { id: organization.id, name: organization.name, verified: false },
+        // The operator of this deployment entered the name. Only the domains have been checked.
+        organization: {
+          id: organization.id,
+          name: organization.name,
+          verified_domains: domains.map((d) => d.domain),
+        },
         keys,
       };
     });
+  }
+
+  /** Part of a caller's transaction. Changes to one agent then happen one after another. */
+  async lockForChange(tx: Tx, agentId: string): Promise<void> {
+    const agent = await findAgent(tx, agentId, true);
+    if (agent.status === 'revoked') throw new ConflictException('This agent is revoked');
   }
 
   async setStatus(caller: DeveloperPrincipal, agentId: string, status: AgentStatus) {

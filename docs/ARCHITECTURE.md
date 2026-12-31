@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: accepted design. Implemented so far: the process structure, tenant isolation, outbox, health checks, the evidence library and the Identity module (see [PROJECT_STATUS](../PROJECT_STATUS.md)). The rest is planned. The reasoning behind each choice is in [DECISIONS](DECISIONS/README.md).
+> Status: accepted design. Implemented so far: the process structure, tenant isolation, outbox, health checks, the evidence library, and the Identity and Registry modules (see [PROJECT_STATUS](../PROJECT_STATUS.md)). The rest is planned. The reasoning behind each choice is in [DECISIONS](DECISIONS/README.md).
 
 ## Shape of the system
 
@@ -199,6 +199,7 @@ erDiagram
 ```
 
 - **Tenant isolation.** Every tenant-owned row has `organization_id`. The application scopes each query, and PostgreSQL row-level security enforces it again using a role that cannot bypass it.
+- **Public data.** What everyone may see is defined only by database views owned by `bothsigned_owner`, such as `registry.public_listing`. The API's own access to the tables stays limited to one organization.
 - **Shared tasks.** A task belongs to two organizations. Access comes from an explicit participant table, never from relaxing the tenant rule.
 - **Append-only evidence.** The application role may insert statements but not update or delete them.
 - **Deletable payloads.** The log keeps only salted commitments. Contents and salts live in a separate store. Deleting them leaves the chain verifiable. A deleted payload can no longer be checked against its commitment.

@@ -56,6 +56,7 @@ services:
       HTTP_HOST: 0.0.0.0
       PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:3000}
       KEY_ENCRYPTION_KEY: ${KEY_ENCRYPTION_KEY:?run pnpm setup:env first}
+      DNS_SERVERS: ${DNS_SERVERS:-}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
       APP_DATABASE_URL: postgres://bothsigned_app:${BOTHSIGNED_APP_PASSWORD}@postgres:5432/bothsigned
       VALKEY_URL: redis://valkey:6379

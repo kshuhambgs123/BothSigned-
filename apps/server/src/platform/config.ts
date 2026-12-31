@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 const url = (...protocols: string[]) =>
@@ -30,6 +31,17 @@ const publicUrl = url('http:', 'https:')
   .refine((v) => new URL(v).href === `${new URL(v).origin}/`, 'must not have a path or query')
   .transform((v) => new URL(v).origin);
 
+/** Addresses such as `1.1.1.1` or `127.0.0.1:5353`. Empty means those of the machine. */
+const dnsServers = z
+  .string()
+  .default('')
+  .transform((v) => v.split(',').flatMap((s) => s.trim() || []))
+  .refine(
+    (all) =>
+      all.every((s) => isIP(s.replace(/^\[(.+)\](:\d+)?$/, '$1').replace(/^([\d.]+):\d+$/, '$1'))),
+    'must be IP addresses, separated by commas',
+  );
+
 const schemas = {
   api: z
     .object({
@@ -38,6 +50,7 @@ const schemas = {
       APP_DATABASE_URL: postgres,
       PUBLIC_URL: publicUrl,
       KEY_ENCRYPTION_KEY: encryptionKey,
+      DNS_SERVERS: dnsServers,
       TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
       RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(600),
     })

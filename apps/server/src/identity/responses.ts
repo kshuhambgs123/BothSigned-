@@ -35,7 +35,7 @@ export const createdApiKey = z.strictObject({
 });
 export const auditEvent = z.strictObject({
   id: z.uuid(),
-  actor_type: z.enum(['developer', 'operator']),
+  actor_type: z.enum(['developer', 'operator', 'agent']),
   actor_id: z.uuid().nullable(),
   action: z.string(),
   target_id: z.string(),
@@ -58,6 +58,15 @@ const publicKey = z.strictObject({
 });
 export const agentKey = publicKey.extend({ revocation_reason: z.string().nullable() });
 export const agentDetails = agent.extend({ keys: z.array(agentKey) });
+export const domain = z.strictObject({
+  id: z.uuid(),
+  domain: z.string(),
+  verified_at: time.nullable(),
+  created_at: time,
+  dns_record: z
+    .strictObject({ type: z.literal('TXT'), name: z.string(), value: z.string() })
+    .describe('Create this record, then ask for verification'),
+});
 export const challenge = z.strictObject({
   challenge: z.string(),
   expiresAt: time,
@@ -67,7 +76,11 @@ export const challenge = z.strictObject({
 export const publicIdentity = z.strictObject({
   id: z.string(),
   status: agentStatus,
-  organization: z.strictObject({ id: z.uuid(), name: z.string(), verified: z.literal(false) }),
+  organization: z.strictObject({
+    id: z.uuid(),
+    name: z.string(),
+    verified_domains: z.array(z.string()),
+  }),
   keys: z.array(publicKey),
 });
 export const accessToken = z.strictObject({

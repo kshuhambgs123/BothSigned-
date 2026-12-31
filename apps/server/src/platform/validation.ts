@@ -8,11 +8,27 @@ export class Valid<T extends z.ZodType> implements PipeTransform<unknown, z.infe
 
   transform(value: unknown): z.infer<T> {
     const result = this.schema.safeParse(value);
-    if (result.success) return result.data;
+    if (result.success) {
+      if (!hasNull(result.data)) return result.data;
+      throw new ValidationError([{ field: '', message: 'must not contain a null character' }]);
+    }
     throw new ValidationError(
       result.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
     );
   }
+}
+
+/** PostgreSQL cannot store the character U+0000 in text. */
+function hasNull(value: unknown): boolean {
+  const waiting = [value];
+  while (waiting.length > 0) {
+    const next = waiting.pop();
+    if (typeof next === 'string' && next.includes('\0')) return true;
+    if (typeof next === 'object' && next !== null) {
+      waiting.push(...Object.keys(next), ...(Object.values(next) as unknown[]));
+    }
+  }
+  return false;
 }
 
 export const uuid = new Valid(z.uuid());

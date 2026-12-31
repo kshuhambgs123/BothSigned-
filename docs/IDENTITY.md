@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Identity answers one question: **which agent, belonging to which organization, sent this request?** It does not decide what the agent may do. Until grants exist (Phase 4), a signed-in agent can only read its own identity.
+Identity answers one question: **which agent, belonging to which organization, sent this request?** It does not decide what the agent may do. Until grants exist (Phase 4), a signed-in agent can only read its own identity and manage its own [registry](REGISTRY.md) entry.
 
 | Term | Meaning |
 |---|---|
@@ -140,14 +140,14 @@ Errors use [problem details](https://www.rfc-editor.org/info/rfc9457), except at
 
 ## Data
 
-All tables are in the PostgreSQL schema `identity`: `organization`, `developer`, `api_key`, `agent`, `agent_key`, `key_challenge`, `audit_event`, `server_key` and `deployment` (the public address). Row-level security limits every table except the last two, which have no tenant data, to one organization per transaction. The API's database role cannot edit or delete audit events, and database triggers prevent undoing a revocation.
+All tables are in the PostgreSQL schema `identity`: `organization`, `developer`, `api_key`, `agent`, `agent_key`, `key_challenge`, `audit_event`, `domain`, `server_key` and `deployment` (the public address). Row-level security limits every table except `server_key` and `deployment`, which have no tenant data, to one organization per transaction. The API's database role cannot edit or delete audit events, and database triggers prevent undoing a revocation.
 
 ## Security notes
 
 - **API keys** are stored as SHA-256 hashes. They contain 256 random bits, so a slow password hash is unnecessary.
 - **Server signing keys** are encrypted with AES-256-GCM using `KEY_ENCRYPTION_KEY`, which is never stored in the database.
 - **Access is denied by default.** A route without a declared rule refuses everyone, and a test lists every route.
-- **`verified: false`** in a public identity means that nobody has checked the organization's name.
+- **An organization's name is not checked.** Only the domains in `verified_domains` are ([how](REGISTRY.md#verify-a-domain)).
 
 ## Configuration
 
@@ -180,7 +180,6 @@ Run these as `docker compose exec api node dist/main.admin.js <command>`, or `pn
 - Nothing notices a leaked server key by itself. Until the operator withdraws it, its holder can create tokens for any agent.
 - Changing `KEY_ENCRYPTION_KEY` signs out every agent.
 - Failed sign-ins appear in the server log but not in the audit log.
-- Domain verification does not exist yet (Phase 3).
 
 ## Tests
 

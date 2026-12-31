@@ -29,6 +29,12 @@ module.exports = {
       from: { path: '^apps/server/src/identity/' },
       to: { path: '^apps/server/src/(?!platform/|identity/)' },
     },
+    {
+      name: 'registry-uses-only-identity-and-platform',
+      severity: 'error',
+      from: { path: '^apps/server/src/registry/' },
+      to: { path: '^apps/server/src/(?!platform/|identity/|registry/)' },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

@@ -13,7 +13,9 @@ import {
 import { z } from 'zod';
 import { Allow, Caller, hasPermission, type DeveloperPrincipal } from '../platform/access.js';
 import { Documented } from '../platform/documented.js';
+import { StricterRateLimit } from '../platform/rate-limit.js';
 import { pageQuery, uuid, Valid, type PageQuery } from '../platform/validation.js';
+import { DomainsService, normalDomain } from './domains.service.js';
 import { OrganizationsService } from './organizations.service.js';
 import * as shape from './responses.js';
 
@@ -28,6 +30,12 @@ const newApiKey = z.strictObject({
   /** Leave out to create a key for yourself. */
   developerId: z.uuid().optional(),
   expiresAt: z.iso.datetime({ offset: true }).optional(),
+});
+const newDomain = z.strictObject({
+  domain: z
+    .string()
+    .max(253)
+    .refine((v) => normalDomain(v) !== null, 'must be a domain name such as example.com'),
 });
 const auditQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -122,6 +130,45 @@ export class ApiKeysController {
   @Documented('Revoke an API key', null)
   revoke(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
     return this.service.revokeApiKey(caller, id, managesAll(caller));
+  }
+}
+
+@Controller({ path: 'domains', version: '1' })
+export class DomainsController {
+  constructor(@Inject(DomainsService) private readonly domains: DomainsService) {}
+
+  @Get()
+  @Allow('organization:read')
+  @Documented('List domains', shape.items(shape.domain))
+  async list(@Caller() caller: DeveloperPrincipal, @Query(new Valid(pageQuery)) page: PageQuery) {
+    return { items: await this.domains.list(caller, page) };
+  }
+
+  @Post()
+  @Allow('domains:manage')
+  @Documented('Add a domain. It counts only after verification', shape.domain)
+  add(
+    @Caller() caller: DeveloperPrincipal,
+    @Body(new Valid(newDomain)) body: z.infer<typeof newDomain>,
+  ) {
+    return this.domains.add(caller, normalDomain(body.domain) ?? '');
+  }
+
+  @Post(':id/verify')
+  @HttpCode(200)
+  @Allow('domains:manage')
+  @StricterRateLimit(20)
+  @Documented('Check the DNS record. Valid for 90 days, then verify again', shape.domain)
+  verifyDomain(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
+    return this.domains.verify(caller, id);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @Allow('domains:manage')
+  @Documented('Remove a domain', null)
+  remove(@Caller() caller: DeveloperPrincipal, @Param('id', uuid) id: string) {
+    return this.domains.remove(caller, id);
   }
 }
 

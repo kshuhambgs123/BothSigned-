@@ -10,16 +10,19 @@ import { OpenApiModule } from './openapi/openapi.module.js';
 import type { Config, ServerConfig } from './platform/config.js';
 import { PlatformModule } from './platform/platform.module.js';
 import { RateLimitGuard } from './platform/rate-limit.js';
+import { RegistryModule } from './registry/registry.module.js';
 import { RATE_LIMIT } from './platform/tokens.js';
 
 @Module({})
 export class ApiModule {
   static forRoot(config: Config<'api'>, logger: Logger): DynamicModule {
+    const identity = IdentityModule.forRoot(config);
     return {
       module: ApiModule,
       imports: [
         PlatformModule.forRoot(config, logger),
-        IdentityModule.forRoot(config),
+        identity,
+        RegistryModule.forRoot(identity),
         HealthModule,
         InfoModule,
         OpenApiModule.forRoot(config.PUBLIC_URL),

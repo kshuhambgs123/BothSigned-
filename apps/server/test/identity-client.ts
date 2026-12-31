@@ -82,6 +82,9 @@ export class Client {
   post(path: string, body: object = {}) {
     return this.with(request(this.app.getHttpServer()).post(path)).send(body);
   }
+  put(path: string, body: object) {
+    return this.with(request(this.app.getHttpServer()).put(path)).send(body);
+  }
   delete(path: string) {
     return this.with(request(this.app.getHttpServer()).delete(path));
   }

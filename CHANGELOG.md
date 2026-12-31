@@ -4,8 +4,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Changed
+
+- A public identity shows `verified_domains` instead of `verified`.
+
 ### Added
 
+- Agent registry: publish, version, withdraw and search A2A 1.0 Agent Cards.
+- Domain verification with a DNS record.
 - Organizations, developers with roles, API keys, agents and an audit log.
 - Agent key registration with proof of possession, rotation with an overlap, and immediate revocation.
 - Agent sign-in with OAuth `private_key_jwt` and DPoP-bound access tokens.

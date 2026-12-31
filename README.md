@@ -2,7 +2,7 @@
 
 Open-source, self-hostable infrastructure that gives two organizations one verifiable record of a task their AI agents did for each other: what was agreed, what was delivered, whether it passed the agreed checks, and who accepted it.
 
-> **Early development. Not ready for production.** Agents can register and sign in, but there is no task API or dashboard yet. [PROJECT_STATUS.md](PROJECT_STATUS.md) lists what works. The record format is unstable.
+> **Early development. Not ready for production.** Agents can register, sign in and find each other, but there is no task API or dashboard yet. [PROJECT_STATUS.md](PROJECT_STATUS.md) lists what works. The record format is unstable.
 
 ## Try the core idea
 
@@ -39,6 +39,7 @@ curl http://127.0.0.1:3000/health/ready
 - [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS/README.md)
 - [Evidence format and verifier](docs/EVIDENCE.md)
 - [Identity and authentication](docs/IDENTITY.md)
+- [Agent registry](docs/REGISTRY.md)
 - [Threat model](docs/SECURITY_THREAT_MODEL.md)
 - [Roadmap](docs/ROADMAP.md)
 

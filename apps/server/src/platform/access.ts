@@ -18,8 +18,14 @@ export type Principal = DeveloperPrincipal | AgentPrincipal;
 export type AuthenticatedRequest = Request & { principal?: Principal };
 
 const ROLE_PERMISSIONS = {
-  owner: ['organization:read', 'agents:manage', 'developers:manage', 'audit:read'],
-  admin: ['organization:read', 'agents:manage', 'audit:read'],
+  owner: [
+    'organization:read',
+    'agents:manage',
+    'developers:manage',
+    'domains:manage',
+    'audit:read',
+  ],
+  admin: ['organization:read', 'agents:manage', 'domains:manage', 'audit:read'],
   member: ['organization:read'],
 } as const satisfies Record<Role, readonly string[]>;
 export type Permission = (typeof ROLE_PERMISSIONS)['owner'][number];

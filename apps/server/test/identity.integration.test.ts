@@ -1,10 +1,8 @@
 import { DiscoveryModule, DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
-import type { NestInterceptor } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createLocalJWKSet, jwtVerify, SignJWT, UnsecuredJWT, type JSONWebKeySet } from 'jose';
 import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { tap } from 'rxjs';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { ApiModule } from '../src/app.modules.js';
 import { OrganizationsService } from '../src/identity/organizations.service.js';
@@ -12,9 +10,9 @@ import { ServerKeysService } from '../src/identity/server-keys.service.js';
 import { ACCESS_RULE } from '../src/platform/access.js';
 import { loadConfig } from '../src/platform/config.js';
 import { createDatabase, withOrganization, type Db } from '../src/platform/database.js';
-import { DOCUMENTATION, type RouteDocumentation } from '../src/platform/documented.js';
 import { createHttpApp } from '../src/platform/http-app.js';
 import { createLogger } from '../src/platform/logger.js';
+import { checkResponses } from './check-responses.js';
 import { assertion, Client, dpop, newKeys, PUBLIC_URL, type TestAgent } from './identity-client.js';
 
 const ENCRYPTION_KEY = 'ab'.repeat(32);
@@ -41,20 +39,6 @@ async function newApp(change: Record<string, string> = {}) {
   await created.init();
   return created;
 }
-
-/** Compares every successful response in this file with its documented shape. */
-const checkResponses: NestInterceptor = {
-  intercept: (context, next) =>
-    next.handle().pipe(
-      tap((value: unknown) => {
-        const documented = Reflect.getMetadata(DOCUMENTATION, context.getHandler()) as
-          RouteDocumentation | undefined;
-        const sent: unknown = value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-        if (documented?.response) documented.response.parse(sent);
-        else expect(sent).toBeUndefined();
-      }),
-    ),
-};
 
 async function newOrganization(name = 'Acme') {
   const created = await organizations.createOrganization({
@@ -96,7 +80,7 @@ describe('the normal path', () => {
     expect(body).toEqual({
       id: agent.uri,
       status: 'active',
-      organization: { id: org.organizationId, name: 'Public Name', verified: false },
+      organization: { id: org.organizationId, name: 'Public Name', verified_domains: [] },
       keys: [
         {
           key_id: agent.keyId,
@@ -618,6 +602,7 @@ describe('input checks', () => {
     const res = await client.post('/v1/agents', { name: '', admin: true }).expect(400);
     const { errors } = JSON.parse(res.text) as { errors: { field: string }[] };
     expect(errors.map((e) => e.field)).toContain('name');
+    await client.post('/v1/agents', { name: 'a\0b' }).expect(400);
     await client.get('/v1/agents/not-a-uuid').expect(400);
     await client.get('/v1/agents?limit=1000').expect(400);
     const twice = { email: 'same@example.com', name: 'x', role: 'member' };
