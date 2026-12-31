@@ -4,24 +4,24 @@ Last updated: 2026-12-31
 
 ## Resume here
 
-**Phase 3, agent registry: built and tested locally, waiting to be pushed.** Updated after each finished step. A box is ticked only when the step is done and its tests pass.
+**Phase 4, authorization and policies: not started.** Updated after each finished step. A box is ticked only when the step is done and its tests pass.
 
-- [x] Read the A2A v1.0.1 Agent Card definition and settle the design
-- [x] Migration `0004` and Agent Card validation
-- [x] Publish, version and withdraw cards, with ownership checks
-- [x] Search with filters and pages
-- [x] Domain verification
-- [x] Interoperability test with the official A2A SDK
-- [x] Attack tests, and tests proven by disabling protections
-- [x] Clean-copy checks on Node 24, Node 26 and Docker
-- [x] Documentation and acceptance table
+- [ ] Settle the design: grant format, delegation across organizations, Cedar version, decision log (start from [ADR-0005](docs/DECISIONS/0005-authorization.md) and AC-1 to AC-5 in [PRD.md](docs/PRD.md))
+- [ ] Grant comparison ("no broader than"), with property-based tests
+- [ ] Migration `0005`: grants, policies, decision log
+- [ ] Issue, delegate, list and revoke grants. Revoking covers everything delegated from it
+- [ ] Organization policies with Cedar, which can only restrict
+- [ ] Access decisions in the AuthZEN format, checked across the whole chain and recorded
+- [ ] Attack tests, and tests proven by disabling protections
+- [ ] Clean-copy checks on Node 24, Node 26 and Docker
+- [ ] Documentation and acceptance table
 - [ ] Commit, push (ask the founder first), CI
 
-**Next action:** the first unticked box. After that, Phase 4 (grants and policies, see `docs/ROADMAP.md`): replace this list with the steps for it.
+**Next action:** the first unticked box. The phase brief is in `prompt.md` on the founder's computer.
 
 ## Current phase
 
-Phases 1 and 2 are complete. Their CI runs on GitHub passed; the latest is for commit `3597e02`.
+Phases 1 to 3 are complete. Their CI runs on GitHub passed; the latest is for commit `739652d`.
 
 ## Phase 3 acceptance
 
