@@ -20,13 +20,25 @@ export type AuthenticatedRequest = Request & { principal?: Principal };
 const ROLE_PERMISSIONS = {
   owner: [
     'organization:read',
+    'access:evaluate',
     'agents:manage',
-    'developers:manage',
     'domains:manage',
+    'grants:manage',
+    'audit:read',
+    'developers:manage',
+    // Policies limit what admins can grant, so only owners may change them.
+    'policies:manage',
+  ],
+  admin: [
+    'organization:read',
+    'access:evaluate',
+    'agents:manage',
+    'domains:manage',
+    'grants:manage',
     'audit:read',
   ],
-  admin: ['organization:read', 'agents:manage', 'domains:manage', 'audit:read'],
-  member: ['organization:read'],
+  // Also for services that only ask for decisions.
+  member: ['organization:read', 'access:evaluate'],
 } as const satisfies Record<Role, readonly string[]>;
 export type Permission = (typeof ROLE_PERMISSIONS)['owner'][number];
 

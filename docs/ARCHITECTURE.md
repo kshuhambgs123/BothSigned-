@@ -166,7 +166,7 @@ A request is allowed only if all of these hold:
 1. The token is valid and bound to the caller's key.
 2. A live grant covers the action and resource.
 3. Every parent grant is live, and each child is no broader than its parent.
-4. Cedar policies for the organization permit it, and none forbids it.
+4. No Cedar policy of the organization forbids it, and none fails.
 
 ```mermaid
 flowchart LR
@@ -174,7 +174,7 @@ flowchart LR
   G2 -->|rejected| G3["Agent 2 delegates to Agent 3<br/>write"]
 ```
 
-Comparing two arbitrary policies for "no broader than" is hard to get right. Grants therefore use a small, structured format: an action set, resource prefixes, numeric limits, an expiry and a depth limit. Each has a simple comparison. Cedar policies can only restrict further.
+Comparing two arbitrary policies for "no broader than" is hard to get right. Grants therefore use a small, structured format: an action set, resource prefixes, numeric limits, an expiry and a depth limit. Each has a simple comparison. Cedar policies can only restrict further. [ACCESS.md](ACCESS.md) describes what is implemented.
 
 Revocation is checked in PostgreSQL on every decision. A cache may be added only with a documented maximum delay.
 

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Identity answers one question: **which agent, belonging to which organization, sent this request?** It does not decide what the agent may do. Until grants exist (Phase 4), a signed-in agent can only read its own identity and manage its own [registry](REGISTRY.md) entry.
+Identity answers one question: **which agent, belonging to which organization, sent this request?** It does not decide what the agent may do: that takes a [grant](ACCESS.md). Without one, a signed-in agent can only read its own identity and manage its own [registry](REGISTRY.md) entry.
 
 | Term | Meaning |
 |---|---|
@@ -28,7 +28,7 @@ docker compose exec api node dist/main.admin.js create-organization \
 BOTHSIGNED_API_KEY=bsk_... node examples/agent-sign-in.mjs
 ```
 
-[agent-sign-in.mjs](../examples/agent-sign-in.mjs) performs every step below using only Node.js, so it is also a template for other languages.
+[agent-sign-in.mjs](../examples/agent-sign-in.mjs) performs every step below. The signing is in [client.mjs](../examples/client.mjs) and uses only Node.js, so it is also a template for other languages.
 
 ## Complete flow
 

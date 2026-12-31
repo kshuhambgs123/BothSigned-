@@ -67,6 +67,13 @@ So `packages/evidence` and a small verifier command were added to Phase 1. They 
 4. Unauthorized modifications are rejected.
 5. Search results are correctly filtered.
 
+## Phase 4 acceptance
+
+1. An agent cannot access unauthorized resources.
+2. Delegated permissions cannot exceed the original authority.
+3. Expired permissions are rejected.
+4. Revoked permissions take effect correctly.
+
 ## Engaging with standards
 
 Starting around Phase 5, and only with the founder's approval, since these are public: comment on [A2A #2483](https://github.com/a2aproject/A2A/issues/2483), and follow the AAIF Attestation & Evidence group and IETF AUDIT.

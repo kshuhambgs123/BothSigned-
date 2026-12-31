@@ -44,8 +44,8 @@ flowchart LR
 | T3 | Request replay | DPoP nonce and ID tracking, idempotency keys | 2, 5 | Clock skew window |
 | T4 | Registering someone else's key or identity | Proof of possession; domain verification | 2–3 | Lookalike names |
 | T5 | Stolen agent key | Immediate revocation, key history, checkpoints held by both parties | 2, 6 | Forged records between theft and revocation |
-| T6 | Delegation gains authority | Structured grants compared at issue and at use; depth limit | 4 | Bugs in comparison; use property-based tests |
-| T7 | Revoked grant still works | Database check on each decision; revocation covers descendants | 4 | Requests already in progress |
+| T6 | Delegation gains authority | Structured grants compared at issue and at use; every grant in the chain must allow the request; depth limit ([ACCESS.md](ACCESS.md)) | 4 | Bugs in comparison, reduced by property-based tests; no outside review yet |
+| T7 | Revoked grant still works | Database check on each decision; revocation covers descendants and is checked again along the chain | 4 | Requests already in progress |
 | T8 | Signed claim taken as true | Assurance levels; separate results in API and dashboard | 6 | Users who ignore the labels |
 | T9 | Operator rewrites history | Signed checkpoints given to both parties; external anchoring later | 6 | **Undetectable if nobody keeps a checkpoint** |
 | T10 | Party leaves out unfavorable events | Hash-linked records, delivery deadlines, BothSigned observations | 6 | Actions outside BothSigned are invisible |

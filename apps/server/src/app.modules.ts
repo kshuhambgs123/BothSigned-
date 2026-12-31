@@ -1,5 +1,6 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import type { Logger } from 'pino';
+import { AccessModule } from './access/access.module.js';
 import { EventsModule } from './events/events.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InfoModule } from './info/info.module.js';
@@ -23,6 +24,7 @@ export class ApiModule {
         PlatformModule.forRoot(config, logger),
         identity,
         RegistryModule.forRoot(identity),
+        AccessModule.forRoot(identity),
         HealthModule,
         InfoModule,
         OpenApiModule.forRoot(config.PUBLIC_URL),

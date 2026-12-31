@@ -159,6 +159,45 @@ export interface Database {
     signed_by_key_id: ReadOnly<string | null>;
     published_at: ReadOnly<Date>;
   };
+  'access.permission_grant': {
+    id: string;
+    organization_id: string;
+    parent_id: string | null;
+    path: string[];
+    holder_organization_id: string;
+    holder_agent_id: string;
+    actions: string[];
+    resources: string[];
+    limits: ColumnType<Record<string, number>, string, never>;
+    delegations_left: number;
+    expires_at: Date;
+    issued_by_type: 'developer' | 'agent';
+    issued_by_id: string;
+    created_at: CreatedAt;
+    revoked_at: Date | null;
+    revocation_reason: string | null;
+  };
+  'access.policy_version': {
+    organization_id: string;
+    number: number;
+    policy: string;
+    created_by: string;
+    created_at: CreatedAt;
+  };
+  'access.decision': {
+    id: Generated<string>;
+    organization_id: string;
+    asked_by: string;
+    subject: string;
+    action: string;
+    resource: string;
+    input: ColumnType<Record<string, string | number | boolean>, string, never>;
+    allowed: boolean;
+    reason: string;
+    grant_path: string[] | null;
+    policy_number: number | null;
+    created_at: CreatedAt;
+  };
   'identity.deployment': {
     only_row: Generated<boolean>;
     public_url: string;

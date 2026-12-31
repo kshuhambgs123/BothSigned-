@@ -10,6 +10,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Grants with actions, resources, limits and an end date. Agents can pass on part of a grant, and revoking one ends everything made from it.
+- Organization policies written in Cedar, which can only forbid.
+- Access decisions in the AuthZEN 1.0 format, with a log of every decision.
 - Agent registry: publish, version, withdraw and search A2A 1.0 Agent Cards.
 - Domain verification with a DNS record.
 - Organizations, developers with roles, API keys, agents and an audit log.
