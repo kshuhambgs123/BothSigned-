@@ -22,6 +22,7 @@ beforeAll(async () => {
     VALKEY_URL: `${inject('valkey')}/10`,
     PUBLIC_URL,
     KEY_ENCRYPTION_KEY: 'ab'.repeat(32),
+    WEBHOOK_KEY: 'cd'.repeat(32),
   });
   app = await createHttpApp(ApiModule.forRoot(config, silent), silent);
   await app.init();
@@ -45,7 +46,9 @@ it('lists exactly the routes that the web server really has', () => {
   ).router;
   const real = stack.flatMap(({ route }) =>
     route
-      ? Object.keys(route.methods).map((m) => `${m} ${route.path.replace(/:(\w+)/g, '{$1}')}`)
+      ? Object.keys(route.methods).map(
+          (m) => `${m} ${route.path.replace(/(?<!\\):(\w+)/g, '{$1}').replaceAll('\\:', ':')}`,
+        )
       : [],
   );
   const listed = Object.entries(document.paths).flatMap(([path, operations]) =>

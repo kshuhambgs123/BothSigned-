@@ -42,7 +42,10 @@ export async function createHttpApp(
       },
     }),
   );
-  app.useBodyParser('json', { limit: '100kb' });
+  app.useBodyParser('json', {
+    limit: '100kb',
+    type: ['application/json', 'application/a2a+json'],
+  });
   app.useBodyParser('urlencoded', { limit: '20kb', extended: false });
   app.enableVersioning({ type: VersioningType.URI });
   app.useGlobalFilters(new ProblemFilter(logger));

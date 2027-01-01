@@ -200,7 +200,7 @@ erDiagram
 
 - **Tenant isolation.** Every tenant-owned row has `organization_id`. The application scopes each query, and PostgreSQL row-level security enforces it again using a role that cannot bypass it.
 - **Public data.** What everyone may see is defined only by database views owned by `bothsigned_owner`, such as `registry.public_listing`. The API's own access to the tables stays limited to one organization.
-- **Shared tasks.** A task belongs to two organizations. Access comes from an explicit participant table, never from relaxing the tenant rule.
+- **Shared tasks.** A task belongs to two organizations, named in two columns that cannot be changed ([ADR-0013](DECISIONS/0013-tasks.md)).
 - **Append-only evidence.** The application role may insert statements but not update or delete them.
 - **Deletable payloads.** The log keeps only salted commitments. Contents and salts live in a separate store. Deleting them leaves the chain verifiable. A deleted payload can no longer be checked against its commitment.
 - **Outbox.** State changes and their events commit in one transaction. The worker then publishes them.
@@ -208,6 +208,8 @@ erDiagram
 ## Background work
 
 Delivery is at least once, so each handler records the event ID it processed, in the same transaction as its effect. PostgreSQL is the source of truth, and queues can be rebuilt from it. Retries use exponential backoff with jitter and a fixed limit, then move to a dead-letter queue that an operator can inspect and replay.
+
+Tasks and webhooks do not use the queue. Their deadlines, retries and failures are rows in PostgreSQL that the worker checks twice a second ([ADR-0013](DECISIONS/0013-tasks.md)).
 
 ## Running untrusted code
 

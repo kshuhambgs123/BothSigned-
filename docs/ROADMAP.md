@@ -74,6 +74,14 @@ So `packages/evidence` and a small verifier command were added to Phase 1. They 
 3. Expired permissions are rejected.
 4. Revoked permissions take effect correctly.
 
+## Phase 5 acceptance
+
+1. Agents can communicate.
+2. Tasks can be created and tracked.
+3. Failed tasks are handled correctly.
+4. Duplicate requests do not cause duplicate execution.
+5. Event history is maintained.
+
 ## Engaging with standards
 
 Starting around Phase 5, and only with the founder's approval, since these are public: comment on [A2A #2483](https://github.com/a2aproject/A2A/issues/2483), and follow the AAIF Attestation & Evidence group and IETF AUDIT.

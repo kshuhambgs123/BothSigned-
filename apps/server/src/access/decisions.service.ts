@@ -20,6 +20,11 @@ export interface Question extends AccessRequest {
   subjectType: string;
   subjectId: string;
 }
+/** Whose resources the question is about, and the developer or agent that asked. */
+export interface Asker {
+  organizationId: string;
+  askedBy: string;
+}
 export type Reason =
   'granted' | 'unknown_agent' | 'no_grant' | 'policy' | 'policy_error' | ChainRefusal;
 interface Outcome {
@@ -41,8 +46,7 @@ export class DecisionsService {
    * A decision and its record are saved together. If the record cannot be written, there is no
    * answer, so nothing is ever allowed without a trace.
    */
-  decide(caller: DeveloperPrincipal, question: Question) {
-    const { organizationId } = caller;
+  decide({ organizationId, askedBy }: Asker, question: Question) {
     return withOrganization(this.db, organizationId, async (tx) => {
       const policy = await currentPolicy(tx);
       const outcome = await this.evaluate(tx, organizationId, question, policy?.policy ?? '');
@@ -50,7 +54,7 @@ export class DecisionsService {
         .insertInto('access.decision')
         .values({
           organization_id: organizationId,
-          asked_by: caller.developerId,
+          asked_by: askedBy,
           subject: question.subjectId,
           action: question.action,
           resource: question.resource,

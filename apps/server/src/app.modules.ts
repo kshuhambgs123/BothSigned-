@@ -2,13 +2,14 @@ import { Module, type DynamicModule } from '@nestjs/common';
 import type { Logger } from 'pino';
 import { AccessModule } from './access/access.module.js';
 import { EventsModule } from './events/events.module.js';
+import { ExecutionModule, ExecutionWorkerModule } from './execution/execution.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InfoModule } from './info/info.module.js';
 import { APP_GUARD } from '@nestjs/core';
 import { AccessGuard } from './identity/access.guard.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { OpenApiModule } from './openapi/openapi.module.js';
-import type { Config, ServerConfig } from './platform/config.js';
+import type { Config } from './platform/config.js';
 import { PlatformModule } from './platform/platform.module.js';
 import { RateLimitGuard } from './platform/rate-limit.js';
 import { RegistryModule } from './registry/registry.module.js';
@@ -18,13 +19,15 @@ import { RATE_LIMIT } from './platform/tokens.js';
 export class ApiModule {
   static forRoot(config: Config<'api'>, logger: Logger): DynamicModule {
     const identity = IdentityModule.forRoot(config);
+    const access = AccessModule.forRoot(identity);
     return {
       module: ApiModule,
       imports: [
         PlatformModule.forRoot(config, logger),
         identity,
         RegistryModule.forRoot(identity),
-        AccessModule.forRoot(identity),
+        access,
+        ExecutionModule.forRoot(config, identity, access),
         HealthModule,
         InfoModule,
         OpenApiModule.forRoot(config.PUBLIC_URL),
@@ -41,10 +44,15 @@ export class ApiModule {
 
 @Module({})
 export class WorkerModule {
-  static forRoot(config: ServerConfig, logger: Logger): DynamicModule {
+  static forRoot(config: Config<'worker'>, logger: Logger): DynamicModule {
     return {
       module: WorkerModule,
-      imports: [PlatformModule.forRoot(config, logger), HealthModule, EventsModule],
+      imports: [
+        PlatformModule.forRoot(config, logger),
+        HealthModule,
+        EventsModule,
+        ExecutionWorkerModule.forRoot(config),
+      ],
     };
   }
 }

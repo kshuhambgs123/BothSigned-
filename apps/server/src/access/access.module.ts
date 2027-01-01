@@ -272,6 +272,10 @@ const decision = z.strictObject({
     grant_id: z.uuid().nullable(),
   }),
 });
+const asker = (caller: DeveloperPrincipal) => ({
+  organizationId: caller.organizationId,
+  askedBy: caller.developerId,
+});
 const toQuestion = (e: z.output<typeof evaluation>): Question => ({
   subjectType: e.subject.type,
   subjectId: e.subject.id,
@@ -294,7 +298,7 @@ export class EvaluationController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const answer = await this.decisions.decide(caller, toQuestion(body));
+    const answer = await this.decisions.decide(asker(caller), toQuestion(body));
     returnRequestId(request, response);
     return answer;
   }
@@ -315,13 +319,13 @@ export class EvaluationController {
     const { evaluations = [], options, ...defaults } = body;
     returnRequestId(request, response);
     if (evaluations.length === 0) {
-      return this.decisions.decide(caller, toQuestion(complete.transform(defaults)));
+      return this.decisions.decide(asker(caller), toQuestion(complete.transform(defaults)));
     }
     // All are checked before the first is decided, so a mistake does not leave half a result.
     const questions = evaluations.map((e) => toQuestion(complete.transform({ ...defaults, ...e })));
     const answers: Awaited<ReturnType<DecisionsService['decide']>>[] = [];
     for (const question of questions) {
-      const answer = await this.decisions.decide(caller, question);
+      const answer = await this.decisions.decide(asker(caller), question);
       answers.push(answer);
       const semantic = options?.evaluations_semantic;
       if (semantic === 'deny_on_first_deny' && !answer.decision) break;

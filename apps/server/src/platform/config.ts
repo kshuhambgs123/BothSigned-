@@ -21,6 +21,11 @@ const http = {
 /** 32 bytes as hex. */
 const encryptionKey = z.string().regex(/^[0-9a-f]{64}$/i, 'must be 64 hexadecimal characters');
 
+const flag = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((v) => v === 'true');
+
 /** Clients sign this address, so it must be exact: HTTPS (or local HTTP) and no path. */
 const publicUrl = url('http:', 'https:')
   .refine((v) => {
@@ -50,13 +55,21 @@ const schemas = {
       APP_DATABASE_URL: postgres,
       PUBLIC_URL: publicUrl,
       KEY_ENCRYPTION_KEY: encryptionKey,
+      WEBHOOK_KEY: encryptionKey,
+      ALLOW_PRIVATE_WEBHOOKS: flag,
       DNS_SERVERS: dnsServers,
       TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
       RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(600),
     })
     .transform((e) => ({ ...e, PORT: e.API_PORT, DATABASE_URL: e.APP_DATABASE_URL })),
   worker: z
-    .object({ ...http, WORKER_PORT: port.default(3001), WORKER_DATABASE_URL: postgres })
+    .object({
+      ...http,
+      WORKER_PORT: port.default(3001),
+      WORKER_DATABASE_URL: postgres,
+      WEBHOOK_KEY: encryptionKey,
+      ALLOW_PRIVATE_WEBHOOKS: flag,
+    })
     .transform((e) => ({ ...e, PORT: e.WORKER_PORT, DATABASE_URL: e.WORKER_DATABASE_URL })),
   migrate: z.object({ ...common, OWNER_DATABASE_URL: postgres }),
   admin: z.object({

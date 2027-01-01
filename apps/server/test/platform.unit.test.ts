@@ -7,6 +7,7 @@ const valid = {
   VALKEY_URL: 'redis://localhost:6379',
   PUBLIC_URL: 'http://127.0.0.1:3000',
   KEY_ENCRYPTION_KEY: 'ab'.repeat(32),
+  WEBHOOK_KEY: 'cd'.repeat(32),
 };
 
 it.each([

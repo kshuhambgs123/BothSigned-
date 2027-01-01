@@ -24,6 +24,8 @@ const ROLE_PERMISSIONS = {
     'agents:manage',
     'domains:manage',
     'grants:manage',
+    // Includes reading what tasks contain.
+    'tasks:manage',
     'audit:read',
     'developers:manage',
     // Policies limit what admins can grant, so only owners may change them.
@@ -35,6 +37,7 @@ const ROLE_PERMISSIONS = {
     'agents:manage',
     'domains:manage',
     'grants:manage',
+    'tasks:manage',
     'audit:read',
   ],
   // Also for services that only ask for decisions.

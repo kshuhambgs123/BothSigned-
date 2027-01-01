@@ -36,6 +36,12 @@ module.exports = {
       to: { path: '^apps/server/src/(?!platform/|identity/|access/)' },
     },
     {
+      name: 'execution-uses-only-access-identity-and-platform',
+      severity: 'error',
+      from: { path: '^apps/server/src/execution/' },
+      to: { path: '^apps/server/src/(?!platform/|identity/|access/|execution/)' },
+    },
+    {
       name: 'registry-uses-only-identity-and-platform',
       severity: 'error',
       from: { path: '^apps/server/src/registry/' },

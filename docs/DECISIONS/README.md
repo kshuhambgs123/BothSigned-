@@ -16,3 +16,4 @@ Each record states the context, the decision, its consequences and what would ma
 | [0010](0010-product-scope.md) | Focus on countersigned task records | Accepted |
 | [0011](0011-project-name.md) | Named BothSigned | Accepted |
 | [0012](0012-tamper-evidence-and-erasure.md) | Hash chain, checkpoints and deletable payloads | Accepted |
+| [0013](0013-tasks.md) | Hosted A2A inboxes, task clocks in PostgreSQL | Accepted |

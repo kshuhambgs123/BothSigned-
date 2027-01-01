@@ -56,6 +56,8 @@ services:
       HTTP_HOST: 0.0.0.0
       PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:3000}
       KEY_ENCRYPTION_KEY: ${KEY_ENCRYPTION_KEY:?run pnpm setup:env first}
+      WEBHOOK_KEY: ${WEBHOOK_KEY:?add it to .env, see .env.example}
+      ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
       DNS_SERVERS: ${DNS_SERVERS:-}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
       APP_DATABASE_URL: postgres://bothsigned_app:${BOTHSIGNED_APP_PASSWORD}@postgres:5432/bothsigned
@@ -74,6 +76,8 @@ services:
     environment:
       WORKER_DATABASE_URL: postgres://bothsigned_worker:${BOTHSIGNED_WORKER_PASSWORD}@postgres:5432/bothsigned
       VALKEY_URL: redis://valkey:6379
+      WEBHOOK_KEY: ${WEBHOOK_KEY}
+      ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
     depends_on: *ready
     healthcheck:
       <<: *health

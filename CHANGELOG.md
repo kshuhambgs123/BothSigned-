@@ -10,6 +10,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Tasks between agents over A2A 1.0 (HTTP+JSON), with streaming, and endpoints for agents to fetch work without a public address.
+- Attempts with a time limit, retries, deadlines, cancellation and a permanent history for each task.
+- Signed webhooks that resume where they stopped.
+- New required setting for the API and the worker: `WEBHOOK_KEY`.
 - Grants with actions, resources, limits and an end date. Agents can pass on part of a grant, and revoking one ends everything made from it.
 - Organization policies written in Cedar, which can only forbid.
 - Access decisions in the AuthZEN 1.0 format, with a log of every decision.

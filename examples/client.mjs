@@ -87,6 +87,8 @@ export function asAgent(key, token, path, body) {
       authorization: `DPoP ${token}`,
       dpop: dpop(key, method, url, token),
       'content-type': 'application/json',
+      // Needed by the addresses below /a2a. The others ignore it.
+      'a2a-version': '1.0',
     },
     body: body && JSON.stringify(body),
   });

@@ -44,6 +44,7 @@ beforeAll(async () => {
     VALKEY_URL: `${inject('valkey')}/11`,
     PUBLIC_URL,
     KEY_ENCRYPTION_KEY: 'ab'.repeat(32),
+    WEBHOOK_KEY: 'cd'.repeat(32),
     RATE_LIMIT_PER_MINUTE: '100000',
     DNS_SERVERS: dns.address,
   });

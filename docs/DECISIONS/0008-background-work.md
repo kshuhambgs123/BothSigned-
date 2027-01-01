@@ -1,6 +1,6 @@
 # ADR-0008: Background work
 
-- Status: Accepted (founder go-ahead for Phase 1, 2026-12-31)
+- Status: Accepted (founder go-ahead for Phase 1, 2026-12-31). For tasks and webhooks, changed by [ADR-0013](0013-tasks.md)
 - Date: 2026-12-31
 
 ## Context

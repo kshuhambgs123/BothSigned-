@@ -13,6 +13,7 @@ const identitySettings = {
   // The same address as in the other files, because they share a database.
   PUBLIC_URL,
   KEY_ENCRYPTION_KEY: 'ab'.repeat(32),
+  WEBHOOK_KEY: 'cd'.repeat(32),
 };
 const env = () => ({
   APP_DATABASE_URL: inject('app'),

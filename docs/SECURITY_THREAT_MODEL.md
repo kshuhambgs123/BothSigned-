@@ -56,7 +56,7 @@ flowchart LR
 | T15 | Server-side request forgery through webhooks, endpoints or key URLs (API7) | Block private address ranges after DNS resolution, recheck redirects, isolate outbound traffic | 3, 5 | DNS rebinding edge cases |
 | T16 | Attacker supplies the key URL in an Agent Card signature (`jku`) | Ignore unlisted `jku` values; use registered keys | 3 | None known |
 | T17 | Prompt injection through Agent Card text | Mark as untrusted, limit length, escape output, document for consumers | 3 | Consumer agents may still obey it |
-| T18 | Fake webhooks | Signature check on the raw body, time limit, event deduplication | 5, 8 | Leaked shared secret |
+| T18 | Fake webhooks | Signature check on the raw body, time limit, event deduplication | 5, 8 | For webhooks we send: receivers that do not check. For those we receive (Phase 8): leaked shared secret |
 | T19 | Fake accounts or collusion inflate reputation | Count distinct verified counterparties; show relationships; no single score | 7 | **Collusion can be made harder, not prevented** |
 | T20 | Abusive disputes | Rate limits, participants only, visible history | 7 | Judgment by people |
 | T21 | Resource exhaustion (API4) | Limits per organization, body and page limits, bounded queues | 1, 11 | Volume attacks need an upstream layer |
@@ -70,20 +70,22 @@ Several of these also map to the [OWASP Top 10 for Agentic Applications](https:/
 
 ## Implemented so far
 
-| Threat | In place after Phase 3 | Still missing |
+| Threat | In place after Phase 5 | Still missing |
 |---|---|---|
-| T1 | Row-level security, separate database roles, a test that every tenant table is protected, cross-tenant tests of the identity and registry endpoints | Shared-task rules |
+| T1 | Row-level security, separate database roles, a test that every tenant table is protected, cross-tenant tests of the endpoints. Only the two organizations of a task can read it | Outside review |
 | T2 | 5-minute tokens bound to a key with DPoP; key status checked on every request | Developer API keys are not bound to anything |
-| T3 | Single-use assertions and proofs; sign-in stops if this cannot be checked | Idempotency keys; server-provided DPoP nonces |
+| T3 | Single-use assertions and proofs; sign-in stops if this cannot be checked. Repeated messages and reports have no second effect | Server-provided DPoP nonces |
 | T4 | Proof of possession with a single-use challenge; a key can be registered only once; domain verification by DNS, valid for 90 days | Lookalike names, automatic rechecks |
 | T5 | Immediate, permanent revocation; public key history | Checkpoints |
+| T6, T7 | Grants compared at issue and at use; revocation covers descendants ([ACCESS.md](ACCESS.md)) | Revocation does not stop tasks that were already accepted |
 | T8 | The evidence library reports authenticity and correctness separately | API and dashboard |
 | T9, T10 | Hash-linked records; the verifier can compare an expected last record | Checkpoints, deadlines, server observations |
 | T11, T12 | Exact-byte signatures, one canonical encoding, test vectors, criteria inside the signed agreement | Second implementation |
-| T15 | BothSigned opens no address from a card or signature. DNS checks only ask for TXT records | Webhooks and calls to agents (Phase 5) |
+| T15 | BothSigned opens no address from a card or signature. DNS checks only ask for TXT records. Webhooks connect only to the public address that was checked, over HTTPS, and never follow redirects | The worker can still reach public addresses of your own network. Limit its outgoing traffic |
 | T16 | `jku` is never opened. Only registered keys count | Nothing known |
-| T17 | Length limits; invisible characters and reversed text refused; documented for consumers | Misleading ordinary text cannot be detected |
-| T21 | Body limits, request and header timeouts, page limits, rate limit per client address | Limits per organization; attackers with many addresses |
+| T17 | Length limits; invisible characters and reversed text refused; documented for consumers. Task contents are passed on unchanged | Misleading ordinary text cannot be detected |
+| T18 | Webhooks are signed with Ed25519, with a key used for nothing else ([TASKS.md](TASKS.md#webhooks)) | |
+| T21 | Body limits, request and header timeouts, page limits, rate limit per client address. Limits for waiting tasks, size of a task, open connections and webhooks | Limits per organization; attackers with many addresses |
 | T22 | Parameterized queries, schema validation that rejects unknown fields | |
 | T23 | Log redaction, no query strings in logs, tests | Secrets inside free text |
 | T24 | Lockfile, license, secret and vulnerability checks in CI | Pinned CI action hashes, signed releases |

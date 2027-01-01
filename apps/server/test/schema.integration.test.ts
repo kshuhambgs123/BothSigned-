@@ -73,7 +73,7 @@ describe('tenant isolation enforced by PostgreSQL', () => {
     const { rows } = await owner.query<{ name: string }>(`
       select c.oid::regclass::text as name
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where c.relkind in ('r', 'p') and n.nspname in ('core', 'identity', 'registry', 'access')
+      where c.relkind in ('r', 'p') and n.nspname in ('core', 'identity', 'registry', 'access', 'execution')
         and not (c.relrowsecurity and c.relforcerowsecurity
                  and exists (select 1 from pg_policy p where p.polrelid = c.oid))
       order by 1`);
@@ -108,7 +108,7 @@ it('has TypeScript table types that match the real columns', async () => {
     select table_schema || '.' || table_name as t,
            string_agg(column_name, ' ' order by column_name) as columns
     from information_schema.columns
-    where table_schema in ('core', 'identity', 'registry', 'access') group by 1 order by 1`);
+    where table_schema in ('core', 'identity', 'registry', 'access', 'execution') group by 1 order by 1`);
   const source = await readFile(new URL('../src/platform/database.ts', import.meta.url), 'utf8');
   const declared = [...source.matchAll(/^ {2}'([a-z_.]+)': \{\n([\s\S]*?)^ {2}\};/gm)].map(
     ([, t, body]) => ({
@@ -139,6 +139,7 @@ describe('migrations', () => {
       '0003_deployment.sql',
       '0004_registry.sql',
       '0005_access.sql',
+      '0006_execution.sql',
     ]);
   });
 
@@ -156,7 +157,7 @@ describe('migrations', () => {
       "select to_regclass('half_done') as t, (select count(*)::int from schema_migration) as n",
     );
     await client.end();
-    expect(rows).toEqual([{ t: null, n: 5 }]);
+    expect(rows).toEqual([{ t: null, n: 6 }]);
   });
 
   it('refuses edited history and a database newer than the code', async () => {

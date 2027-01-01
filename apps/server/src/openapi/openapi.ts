@@ -33,6 +33,9 @@ const read = (key: string, target: object, property?: string): unknown =>
     ? Reflect.getMetadata(key, target)
     : Reflect.getMetadata(key, target, property);
 
+/** `:id\\:cancel` becomes `{id}:cancel`. */
+const openApiPart = (part: string) => part.replace(/(?<!\\):(\w+)/g, '{$1}').replaceAll('\\:', ':');
+
 const schemaOf = (argument: Argument): z.ZodType | undefined =>
   argument.pipes.find((p): p is Valid<z.ZodType> => p instanceof Valid)?.schema;
 
@@ -61,7 +64,7 @@ export function readRoutes(controllers: Type[]): Route[] {
       return [
         {
           method: method.toLowerCase(),
-          path: `/${parts.map((p) => p.replace(/^:(.+)$/, '{$1}')).join('/')}`,
+          path: `/${parts.map(openApiPart).join('/')}`,
           name: `${controller.name.replace('Controller', '')}_${name}`,
           status: (read(STATUS, handler) as number | undefined) ?? (method === 'POST' ? 201 : 200),
           access: (read(ACCESS_RULE, handler) ?? read(ACCESS_RULE, controller)) as
@@ -103,12 +106,14 @@ function security(access: AccessRule | undefined): Json[] {
 function operation(route: Route): Json {
   const { documentation, access } = route;
   if (!documentation) throw new Error(`${route.method} ${route.path} is not documented`);
-  const content = (type: z.ZodType) => ({
-    'application/json': { schema: schema(type, 'output') },
+  const { media } = documentation;
+  const content = (type: z.ZodType, mediaType = media?.type ?? 'application/json') => ({
+    [mediaType]: { schema: schema(type, 'output') },
   });
   const answer = {
     description: 'Success',
     ...(documentation.response ? { content: content(documentation.response) } : {}),
+    ...(media?.stream ? { content: content(media.stream, 'text/event-stream') } : {}),
   };
   const query = route.query
     ? Object.entries(
@@ -116,7 +121,9 @@ function operation(route: Route): Json {
       )
     : [];
   const input = documentation.form ?? route.body;
-  const inputType = documentation.form ? 'application/x-www-form-urlencoded' : 'application/json';
+  const inputType = documentation.form
+    ? 'application/x-www-form-urlencoded'
+    : (media?.type ?? 'application/json');
   return {
     operationId: route.name,
     summary: documentation.summary,
@@ -156,7 +163,9 @@ function operation(route: Route): Json {
               ...content(oauthError),
               'application/problem+json': { schema: schema(problem, 'output') },
             }
-          : { 'application/problem+json': { schema: schema(problem, 'output') } },
+          : media?.error
+            ? content(media.error)
+            : { 'application/problem+json': { schema: schema(problem, 'output') } },
       },
     },
   };

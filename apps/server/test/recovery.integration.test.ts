@@ -41,6 +41,7 @@ async function startApi(change: Record<string, string> = {}) {
     VALKEY_URL: `${inject('valkey')}/9`,
     PUBLIC_URL,
     KEY_ENCRYPTION_KEY: KEY,
+    WEBHOOK_KEY: 'cd'.repeat(32),
     RATE_LIMIT_PER_MINUTE: '100000',
     ...change,
   });

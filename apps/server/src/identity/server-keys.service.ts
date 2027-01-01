@@ -2,15 +2,13 @@ import { Inject, Injectable, type OnApplicationBootstrap } from '@nestjs/common'
 import { keyIdOf, publicJwkSchema, type PublicJwk } from '@bothsigned/evidence';
 import { sql } from 'kysely';
 import {
-  createCipheriv,
-  createDecipheriv,
   createPrivateKey,
   createPublicKey,
   generateKeyPairSync,
-  randomBytes,
   type KeyObject,
 } from 'node:crypto';
 import type { Db, Tx } from '../platform/database.js';
+import { seal, unseal } from '../platform/sealed.js';
 import { DATABASE } from '../platform/tokens.js';
 import { ENCRYPTION_KEY } from './tokens.js';
 
@@ -27,24 +25,11 @@ interface ServerKey {
   privateKey: KeyObject;
 }
 
-/** AES-256-GCM. The key ID is authenticated too, so rows cannot be swapped in the database. */
-export function encryptPrivateKey(key: KeyObject, kid: string, secret: Buffer): Buffer {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', secret, iv).setAAD(Buffer.from(kid));
-  const plain = key.export({ type: 'pkcs8', format: 'der' });
-  const body = Buffer.concat([cipher.update(plain), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), body]);
-}
+export const encryptPrivateKey = (key: KeyObject, kid: string, secret: Buffer): Buffer =>
+  seal(key.export({ type: 'pkcs8', format: 'der' }), kid, secret);
 
-export function decryptPrivateKey(data: Buffer, kid: string, secret: Buffer): KeyObject {
-  const decipher = createDecipheriv('aes-256-gcm', secret, data.subarray(0, 12), {
-    authTagLength: 16,
-  })
-    .setAAD(Buffer.from(kid))
-    .setAuthTag(data.subarray(12, 28));
-  const plain = Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]);
-  return createPrivateKey({ key: plain, format: 'der', type: 'pkcs8' });
-}
+export const decryptPrivateKey = (data: Buffer, kid: string, secret: Buffer): KeyObject =>
+  createPrivateKey({ key: unseal(data, kid, secret), format: 'der', type: 'pkcs8' });
 
 /** The keys this deployment signs access tokens with. */
 @Injectable()

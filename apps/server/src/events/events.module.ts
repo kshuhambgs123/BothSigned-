@@ -79,6 +79,6 @@ export class EventWorker implements OnApplicationBootstrap, BeforeApplicationShu
   }
 }
 
-/** No feature handles events yet. Phase 2 onward adds handlers to this list. */
+/** No feature handles events yet. Later phases add handlers to this list. */
 @Module({ providers: [EventWorker, { provide: EVENT_HANDLERS, useValue: [] }] })
 export class EventsModule {}

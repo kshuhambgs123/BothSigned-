@@ -7,6 +7,8 @@ export interface RouteDocumentation {
   response: z.ZodType | null;
   /** For routes that read a form themselves instead of using a validation pipe. */
   form?: z.ZodType;
+  /** For routes that do not answer with plain JSON and problem details. */
+  media?: { type: string; error?: z.ZodType; stream?: z.ZodType };
   /** Further statuses that return the same body. */
   alsoStatus?: number;
 }
@@ -16,5 +18,5 @@ export const DOCUMENTATION = 'route-documentation';
 export const Documented = (
   summary: string,
   response: z.ZodType | null,
-  more: Pick<RouteDocumentation, 'form' | 'alsoStatus'> = {},
+  more: Pick<RouteDocumentation, 'form' | 'media' | 'alsoStatus'> = {},
 ) => SetMetadata(DOCUMENTATION, { summary, response, ...more } satisfies RouteDocumentation);

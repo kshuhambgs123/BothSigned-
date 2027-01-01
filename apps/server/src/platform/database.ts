@@ -22,6 +22,15 @@ export interface AgentCard {
   [field: string]: unknown;
 }
 export type Role = 'owner' | 'admin' | 'member';
+export type TaskState =
+  | 'submitted'
+  | 'working'
+  | 'input_required'
+  | 'auth_required'
+  | 'completed'
+  | 'failed'
+  | 'canceled'
+  | 'rejected';
 export type AgentStatus = 'active' | 'suspended' | 'revoked';
 
 /** Kept in step with the migrated database by schema.integration.test.ts. */
@@ -196,6 +205,62 @@ export interface Database {
     reason: string;
     grant_path: string[] | null;
     policy_number: number | null;
+    created_at: CreatedAt;
+  };
+  'execution.inbox': {
+    agent_id: string;
+    organization_id: string;
+    accepting: boolean;
+    max_attempts: number;
+    attempt_seconds: number;
+    task_seconds: number;
+    updated_at: Generated<Date>;
+  };
+  'execution.task': {
+    id: string;
+    requester_organization_id: string;
+    requester_agent_id: string;
+    provider_organization_id: string;
+    provider_agent_id: string;
+    context_id: string;
+    state: Generated<TaskState>;
+    failure: 'attempts' | 'deadline' | null;
+    attempt: Generated<number>;
+    max_attempts: number;
+    attempt_seconds: number;
+    available_at: Generated<Date>;
+    lease: string | null;
+    lease_expires_at: Date | null;
+    deadline_at: Date;
+    last_sequence: Generated<number>;
+    bytes: Generated<number>;
+    created_at: CreatedAt;
+    state_changed_at: Generated<Date>;
+  };
+  'execution.task_event': {
+    task_id: string;
+    sequence: number;
+    type: 'message' | 'status' | 'artifact';
+    data: ColumnType<Record<string, unknown>, string, never>;
+    attempt: number;
+    sender_agent_id: string | null;
+    recipient_agent_id: string | null;
+    key: string | null;
+    digest: string | null;
+    created_at: CreatedAt;
+  };
+  'execution.webhook': {
+    id: Generated<string>;
+    organization_id: string;
+    task_id: string;
+    config_id: string;
+    url: string;
+    secrets: Buffer;
+    sent_sequence: number;
+    attempts: Generated<number>;
+    next_attempt_at: Date | null;
+    stopped_at: Date | null;
+    last_error: string | null;
     created_at: CreatedAt;
   };
   'identity.deployment': {

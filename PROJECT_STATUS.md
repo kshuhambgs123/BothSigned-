@@ -1,39 +1,39 @@
 # Project Status
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 ## Resume here
 
-**Phase 4 is complete. Next: Phase 5, tasks between agents (A2A).** Not started; it needs the founder's go-ahead.
+**Phase 5 is complete. Next: Phase 6, signed evidence and verification.** Not started; it needs the founder's go-ahead.
 
-Before Phase 5, the [roadmap](docs/ROADMAP.md#checkpoints-for-the-founder) asks whether to continue, narrow or change direction, based on interviews.
-
-- [ ] Settle the design: task states, idempotency, timeouts and retries, webhooks (start from EX-1 to EX-5 in [PRD.md](docs/PRD.md))
+- [ ] Settle the design: how a task becomes an agreement both sides sign, what gets hashed, and how checks run (start from EV-1 onward in [PRD.md](docs/PRD.md))
 - [ ] Implementation steps, to be listed after the design
 
 The phase brief is in `prompt.md` on the founder's computer.
 
 ## Current phase
 
-Phases 1 to 4 are complete. The latest passing CI run on GitHub is for Phase 3, commit `739652d`. Check the [Actions page](https://github.com/kshuhambgs123/BothSigned-/actions) for Phase 4.
+Phases 1 to 5 are complete. The latest passing CI run on GitHub is for Phase 4, commit `5e048c5`. Check the [Actions page](https://github.com/kshuhambgs123/BothSigned-/actions) for later phases.
 
-## Phase 4 acceptance
+## Phase 5 acceptance
 
 | # | Criterion | Result |
 |---|---|---|
-| 1 | An agent cannot access unauthorized resources | Passed. Everything is refused without a grant |
-| 2 | Delegated permissions cannot exceed the original authority | Passed, checked when passed on and at every use |
-| 3 | Expired permissions are rejected | Passed |
-| 4 | Revoked permissions take effect correctly | Passed, including everything passed on, and while a delegation is under way |
+| 1 | Agents can communicate | Passed. Agents of two organizations exchange messages, questions and results, tested with the official A2A JavaScript SDK as the client |
+| 2 | Tasks can be created and tracked | Passed: by reading, listing, streaming and signed webhooks |
+| 3 | Failed tasks are handled correctly | Passed. Lost attempts are repeated a limited number of times, deadlines are enforced, and both organizations can find what failed |
+| 4 | Duplicate requests do not cause duplicate execution | Passed, with a limit: a repeated request never creates a second task, and only one end is accepted. After a crash, an agent can be given the same task again, so its own side effects can happen twice ([details](docs/TASKS.md#receive-tasks)) |
+| 5 | Event history is maintained | Passed. It is complete, in order, and cannot be changed through the API |
 
-The service that asks for a decision must itself make sure which agent it is talking to ([details](docs/ACCESS.md#your-service-must-authenticate-the-agent)).
+Design decisions, including why MCP is not used here: [ADR-0013](docs/DECISIONS/0013-tasks.md).
 
 ## Test results
 
-- 296 of 296 tests passed in 16 files, from clean copies, on Node 24.11.1 and Node 26.15.1, with PostgreSQL 18 and Valkey 9. One test was made stricter afterwards, and all 296 passed again on Node 24.
-- 34 access protections were disabled one at a time. The tests first missed 6, so tests were added or improved, and now all 34 are caught.
-- Access decisions typically took about 10 ms in Docker on one laptop, with 10 questions at a time, with or without 100 policy rules.
-- `pnpm audit --prod`: no known vulnerabilities on 2026-12-31.
+- 357 of 357 tests passed in 20 files, from clean copies, on Node 24 and Node 26.15.1, with PostgreSQL 18 and Valkey 9.
+- 63 protections of tasks and webhooks were disabled one at a time. The tests first missed 5, so tests were added, and now all 63 are caught.
+- The Docker Compose stack and the three examples work.
+- `pnpm audit --prod`: no known vulnerabilities on 2027-01-01.
+- Speed under load was not measured for tasks.
 
 These results do not replace an independent security review.
 
@@ -42,18 +42,20 @@ These results do not replace an independent security review.
 - Organizations, roles, API keys, agents, key management, agent sign-in and audit log ([IDENTITY.md](docs/IDENTITY.md)).
 - Agent registry with search, and domain verification ([REGISTRY.md](docs/REGISTRY.md)).
 - Grants, delegation between agents, organization policies and recorded access decisions ([ACCESS.md](docs/ACCESS.md)).
+- Tasks between agents over A2A 1.0, with retries, deadlines, streaming and signed webhooks ([TASKS.md](docs/TASKS.md)).
 - Evidence library, offline verifier command and test vectors ([EVIDENCE.md](docs/EVIDENCE.md)).
 - API and worker processes, health checks, structured logs, rate limiting, migrations, tenant isolation and event handling.
 
 ## What does not exist yet
 
-Tasks, disputes, reputation, payments, SDK and dashboard. Agent tokens are accepted only by BothSigned itself, not yet by other services.
+Signed records of tasks on the server, disputes, reputation, payments, SDK and dashboard. Agent tokens are accepted only by BothSigned itself, not yet by other services.
 
 ## Known issues
 
 - Identity limits are listed in [IDENTITY.md](docs/IDENTITY.md#known-limitations).
 - Registry limits are listed in [REGISTRY.md](docs/REGISTRY.md#known-limitations).
 - Access limits are listed in [ACCESS.md](docs/ACCESS.md#known-limitations).
+- Task limits are listed in [TASKS.md](docs/TASKS.md#known-limitations).
 - The A2A JavaScript SDK 1.3.0 signs some cards incorrectly ([details](docs/REGISTRY.md#using-the-official-javascript-sdk)). Not yet reported to its authors.
 - No request tracing yet.
 - `SECURITY.md` and `CODE_OF_CONDUCT.md` still need contact addresses, although the repository is public.
@@ -68,4 +70,4 @@ Tasks, disputes, reputation, payments, SDK and dashboard. Agent tokens are accep
 
 ## Launch blockers
 
-Everything from Phase 5 on, plus trademark clearance, an independent security review and a legal review.
+Everything from Phase 6 on, plus trademark clearance, an independent security review and a legal review.
