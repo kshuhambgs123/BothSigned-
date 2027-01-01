@@ -77,6 +77,8 @@ services:
       WORKER_DATABASE_URL: postgres://bothsigned_worker:${BOTHSIGNED_WORKER_PASSWORD}@postgres:5432/bothsigned
       VALKEY_URL: redis://valkey:6379
       WEBHOOK_KEY: ${WEBHOOK_KEY}
+      EVIDENCE_KEYS: ${EVIDENCE_KEYS:?add it to .env, see .env.example}
+      CONTENT_RETENTION_DAYS: ${CONTENT_RETENTION_DAYS:-0}
       ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
     depends_on: *ready
     healthcheck:

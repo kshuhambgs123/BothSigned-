@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql, type SqlBool } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { DecisionsService } from '../access/decisions.service.js';
+import { RecordsService } from '../evidence/records.service.js';
 import { agentUri } from '../identity/agent-uri.js';
 import { PUBLIC_URL } from '../identity/tokens.js';
 import type { AgentPrincipal } from '../platform/access.js';
@@ -13,8 +14,7 @@ import {
   type Tx,
 } from '../platform/database.js';
 import { DATABASE } from '../platform/tokens.js';
-import type { PushConfig, Report, SendMessage } from './a2a.js';
-import { fromA2aState } from './a2a.js';
+import { fromA2aState, recordIn, type PushConfig, type Report, type SendMessage } from './a2a.js';
 import { ChangesService } from './changes.service.js';
 import {
   addEvent,
@@ -61,6 +61,7 @@ export class TasksService {
     @Inject(WebhooksService) private readonly webhooks: WebhooksService,
     @Inject(ChangesService) private readonly changes: ChangesService,
     @Inject(PUBLIC_URL) private readonly publicUrl: string,
+    @Inject(RecordsService) private readonly records: RecordsService,
   ) {}
 
   // ---- For the agent that wants something done ----
@@ -82,7 +83,13 @@ export class TasksService {
     const contextId = message.contextId ?? '';
     return message.taskId
       ? this.continue(caller, providerId, message.taskId, { contextId, item, data, webhook })
-      : this.create(caller, provider, { contextId, item, data, webhook });
+      : this.create(caller, provider, {
+          contextId,
+          item,
+          data,
+          webhook,
+          record: recordIn(message),
+        });
   }
 
   /**
@@ -113,12 +120,15 @@ export class TasksService {
   private async create(
     caller: AgentPrincipal,
     provider: { agentId: string; organizationId: string },
-    { contextId, item, data, webhook }: Incoming,
+    { contextId, item, data, webhook, record }: Incoming,
   ): Promise<string> {
     const repeat = () =>
       withOrganization(this.db, caller.organizationId, (tx) => findRepeat(tx, item));
     const earlier = await repeat();
     if (earlier) return earlier.task_id;
+    if (record && !(await this.records.isReady(caller, provider.agentId, record))) {
+      throw new TaskError('invalid', 'There is no agreed, open record with this agent and this ID');
+    }
     const inbox = await this.openInbox(caller, provider);
     try {
       return await withOrganization(this.db, caller.organizationId, async (tx) => {
@@ -136,6 +146,7 @@ export class TasksService {
             max_attempts: inbox.max_attempts,
             attempt_seconds: inbox.attempt_seconds,
             deadline_at: after(inbox.task_seconds),
+            record_id: record ?? null,
           })
           .execute();
         const task = await lockTask(tx, id);
@@ -148,6 +159,9 @@ export class TasksService {
       // The same message arrived twice at the same moment, and the other one was first.
       const first = isUniqueViolation(error) ? await repeat() : undefined;
       if (first) return first.task_id;
+      if (isUniqueViolation(error) && record) {
+        throw new TaskError('conflict', 'This record already belongs to another task');
+      }
       throw error;
     }
   }
@@ -467,6 +481,8 @@ interface Incoming {
   item: Sent;
   data: Record<string, unknown>;
   webhook: PushConfig | undefined;
+  /** The signed agreement for a new task. */
+  record?: string | undefined;
 }
 
 /** A task the caller requested from this agent. For everyone else it does not exist. */

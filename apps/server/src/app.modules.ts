@@ -1,6 +1,7 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import type { Logger } from 'pino';
 import { AccessModule } from './access/access.module.js';
+import { EvidenceModule, EvidenceWorkerModule } from './evidence/evidence.module.js';
 import { EventsModule } from './events/events.module.js';
 import { ExecutionModule, ExecutionWorkerModule } from './execution/execution.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -13,6 +14,7 @@ import type { Config } from './platform/config.js';
 import { PlatformModule } from './platform/platform.module.js';
 import { RateLimitGuard } from './platform/rate-limit.js';
 import { RegistryModule } from './registry/registry.module.js';
+import { VerificationWorkerModule } from './verification/verification.module.js';
 import { RATE_LIMIT } from './platform/tokens.js';
 
 @Module({})
@@ -20,6 +22,7 @@ export class ApiModule {
   static forRoot(config: Config<'api'>, logger: Logger): DynamicModule {
     const identity = IdentityModule.forRoot(config);
     const access = AccessModule.forRoot(identity);
+    const evidence = EvidenceModule.forRoot(identity, access);
     return {
       module: ApiModule,
       imports: [
@@ -27,7 +30,8 @@ export class ApiModule {
         identity,
         RegistryModule.forRoot(identity),
         access,
-        ExecutionModule.forRoot(config, identity, access),
+        evidence,
+        ExecutionModule.forRoot(config, identity, access, evidence),
         HealthModule,
         InfoModule,
         OpenApiModule.forRoot(config.PUBLIC_URL),
@@ -45,6 +49,7 @@ export class ApiModule {
 @Module({})
 export class WorkerModule {
   static forRoot(config: Config<'worker'>, logger: Logger): DynamicModule {
+    const evidence = EvidenceWorkerModule.forRoot(config);
     return {
       module: WorkerModule,
       imports: [
@@ -52,6 +57,8 @@ export class WorkerModule {
         HealthModule,
         EventsModule,
         ExecutionWorkerModule.forRoot(config),
+        evidence,
+        VerificationWorkerModule.forRoot(evidence),
       ],
     };
   }

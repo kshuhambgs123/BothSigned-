@@ -26,6 +26,9 @@ const ROLE_PERMISSIONS = {
     'grants:manage',
     // Includes reading what tasks contain.
     'tasks:manage',
+    // Includes reading and deleting the contents of records.
+    'records:manage',
+    'records:review',
     'audit:read',
     'developers:manage',
     // Policies limit what admins can grant, so only owners may change them.
@@ -38,10 +41,13 @@ const ROLE_PERMISSIONS = {
     'domains:manage',
     'grants:manage',
     'tasks:manage',
+    'records:manage',
+    'records:review',
     'audit:read',
   ],
-  // Also for services that only ask for decisions.
-  member: ['organization:read', 'access:evaluate'],
+  // Also for services that only ask for decisions. A member sees only records that name them as a
+  // reviewer.
+  member: ['organization:read', 'access:evaluate', 'records:review'],
 } as const satisfies Record<Role, readonly string[]>;
 export type Permission = (typeof ROLE_PERMISSIONS)['owner'][number];
 

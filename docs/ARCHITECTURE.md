@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: accepted design. Implemented so far: the process structure, tenant isolation, outbox, health checks, the evidence library, and the Identity and Registry modules (see [PROJECT_STATUS](../PROJECT_STATUS.md)). The rest is planned. The reasoning behind each choice is in [DECISIONS](DECISIONS/README.md).
+> Status: accepted design. Implemented so far: the modules Identity, Registry, Access, Execution, Evidence and Verification (see [PROJECT_STATUS](../PROJECT_STATUS.md)). The rest is planned. The reasoning behind each choice is in [DECISIONS](DECISIONS/README.md).
 
 ## Shape of the system
 
@@ -19,22 +19,16 @@ flowchart LR
     W["Worker process<br/>timeouts, checks, webhooks"]
     PG[("PostgreSQL<br/>source of truth")]
     V[("Valkey<br/>queues, rate limits")]
-    OBJ[("Payload store<br/>deletable")]
-    SG["Signer<br/>local or KMS"]
   end
-  EV["External verifier"]
+  EV["Verifier agents<br/>and reviewers"]
   OFF["Offline verifier CLI"]
   RA --> API
   PB --> API
   API --> PG
   API --> V
-  API --> OBJ
-  API --> SG
   W --> PG
   W --> V
-  W --> OBJ
-  W --> SG
-  W --> EV
+  EV --> API
   API -. "exported bundle" .-> OFF
 ```
 
@@ -47,12 +41,12 @@ flowchart TB
   Trust --> Evidence
   Trust --> Dispute
   Verification --> Evidence
-  Verification --> Execution
   Execution --> Access
   Execution --> Evidence
   Registry --> Identity
   Access --> Identity
   Evidence --> Identity
+  Evidence --> Access
 ```
 
 | Module | Owns | Depth |
@@ -61,8 +55,8 @@ flowchart TB
 | Registry | Agent Cards, versions, search | Thin, on A2A |
 | Access | Grants, policies, decisions | Medium: engine reused, narrowing built |
 | Execution | Tasks, attempts, deadlines | Medium, on A2A |
-| **Evidence** | Statements, log, checkpoints, bundles | **Deep** |
-| **Verification** | Criteria, checks, verdicts | **Deep** |
+| **Evidence** | Agreements, statements, contents, log, checkpoints, bundles, reviewer keys | **Deep** |
+| **Verification** | Running the built-in checks | **Deep** |
 | **Dispute** | Cases, submissions, decisions | **Deep** |
 | Trust | Facts derived from records | Medium; can be rebuilt from the evidence log |
 | Exchange | Agreements' payment references, provider adapters | Thin |
@@ -96,31 +90,32 @@ The record is a sequence of signed statements. Each is an in-toto Statement in a
 
 | Statement | Signed by | Says |
 |---|---|---|
-| `TaskAgreement` | Requester **and** provider, over the same bytes | Task, inputs by hash, acceptance criteria, deadline, permitted verifiers, dispute policy, both keys |
-| `ActionEvent` (optional) | Acting agent | An action, and the grant that allowed it |
-| `Delivery` | Provider | Output artifacts by hash |
-| `Verdict` | Verifier | Pass, fail or inconclusive for each criterion, the method and the tool version |
-| `Outcome` | Requester | Accepted or rejected, with a reason |
-| `DisputeOpened`, `DisputeDecision` | Party; reviewer | The claim; the decision and reasoning |
-| `Observation` | BothSigned | Something BothSigned saw, such as a missed deadline or a payment webhook |
+| Agreement | Requester **and** provider, over the same bytes | Task, inputs, acceptance criteria, deadline, permitted verifiers, all keys |
+| Event (optional) | Requester or provider | An action, and the grant that allowed it |
+| Delivery | Provider | The results |
+| Verdict | Verifier | Pass, fail or inconclusive for each criterion, the method and the tool version |
+| Outcome | Requester | Accepted or rejected, with a reason |
+| Observation | BothSigned, as the witness | A missed deadline, or a deleted content |
+| Dispute and decision (Phase 7) | Party; reviewer | The claim; the decision and reasoning |
+
+Statements name contents only by salted commitments. [EVIDENCE.md](EVIDENCE.md) describes the format.
 
 ```mermaid
 sequenceDiagram
   participant R as Requester
   participant N as BothSigned
   participant P as Provider
-  participant V as Verifier
+  participant V as Verifier agent or person
   R->>N: Propose agreement, signed
   N->>P: Agreement offered
   P->>N: Countersign the same bytes
   N->>N: Check both signatures and the grant
   P->>N: Delivery, signed, with artifact hashes
-  N->>V: Run the agreed checks
+  N->>N: Built-in checks, verdict signed as witness
   V->>N: Verdict, signed
-  N->>R: Verdict available
   alt accepted
     R->>N: Outcome accepted, signed
-  else disputed
+  else disputed (Phase 7)
     R->>N: Dispute opened, signed
     N->>N: Reviewer records a decision
   end
@@ -128,7 +123,7 @@ sequenceDiagram
   N-->>P: Exportable bundle
 ```
 
-**When one side goes silent.** Silence is never recorded as acceptance unless the agreement said so. BothSigned records an `Observation` that the deadline passed, signed by BothSigned and labelled that way. The provider still holds a countersigned agreement and a signed delivery.
+**When one side goes silent.** Silence is never recorded as acceptance. If the provider does not deliver in time, BothSigned signs an observation that the deadline passed. If the requester does not answer, the provider still holds a countersigned agreement, a signed delivery and the verdicts.
 
 **Useful to one side.** If the other party will not sign, the record is still produced, marked as unilateral.
 
@@ -138,13 +133,13 @@ The offline verifier reports these separately and never merges them into one "va
 
 1. **Integrity:** hashes match and the chain has no gaps.
 2. **Authenticity:** each signature matches a key.
-3. **Key trust:** how that key was tied to the organization, for example through its domain, or only through the BothSigned deployment.
-4. **Authority:** whether the actor had a valid grant.
+3. **Key trust:** whether you confirmed the keys yourself, or rely on the BothSigned deployment for it.
+4. **Authority:** not evaluated, because a record alone cannot show it.
 5. **Correctness:** the verdict, who gave it and how.
 
 ### Limits
 
-- A chain kept by one operator can be rewritten by that operator. It becomes tamper-evident only to someone who holds an earlier checkpoint. BothSigned gives signed checkpoints to both parties, and external anchoring is planned.
+- A chain kept by one operator can be rewritten by that operator. It becomes tamper-evident only to someone who holds an earlier checkpoint. Exported records contain one, and anyone can download the latest. Independent witnesses or external anchoring are not planned in detail.
 - If a key is stolen, signatures made before and after the theft look the same. Revocation has an effective time, and a statement is trusted as earlier only if a checkpoint held by someone else shows that it was.
 - BothSigned cannot detect actions that an agent did not report.
 - Two colluding parties can sign a false record.
@@ -190,30 +185,31 @@ erDiagram
   AGENT ||--o{ AGENT_CARD_VERSION : publishes
   GRANT ||--o{ GRANT : narrows
   AGENT ||--o{ GRANT : holds
-  TASK ||--|{ STATEMENT : records
-  TASK ||--o{ TASK_ATTEMPT : has
+  TASK |o--o| RECORD : may_have
+  TASK ||--|{ TASK_EVENT : has
+  RECORD ||--|{ STATEMENT : consists_of
+  RECORD ||--o{ CONTENT : refers_to
   STATEMENT ||--|{ SIGNATURE : carries
-  STATEMENT ||--o{ PAYLOAD_REF : commits
-  CHECKPOINT ||--o{ STATEMENT : covers
-  TASK ||--o{ DISPUTE : may_have
+  SIGNATURE ||--o| LOG_ENTRY : appears_in
+  CHECKPOINT ||--|{ LOG_ENTRY : covers
 ```
 
 - **Tenant isolation.** Every tenant-owned row has `organization_id`. The application scopes each query, and PostgreSQL row-level security enforces it again using a role that cannot bypass it.
 - **Public data.** What everyone may see is defined only by database views owned by `bothsigned_owner`, such as `registry.public_listing`. The API's own access to the tables stays limited to one organization.
 - **Shared tasks.** A task belongs to two organizations, named in two columns that cannot be changed ([ADR-0013](DECISIONS/0013-tasks.md)).
-- **Append-only evidence.** The application role may insert statements but not update or delete them.
-- **Deletable payloads.** The log keeps only salted commitments. Contents and salts live in a separate store. Deleting them leaves the chain verifiable. A deleted payload can no longer be checked against its commitment.
+- **Append-only evidence.** The application role may insert statements but not update or delete them, and triggers refuse it even to the owner of the tables.
+- **Deletable payloads.** The log keeps only salted commitments. Contents and salts live in a separate table. Deleting them leaves the chain verifiable. A deleted payload can no longer be checked against its commitment.
 - **Outbox.** State changes and their events commit in one transaction. The worker then publishes them.
 
 ## Background work
 
 Delivery is at least once, so each handler records the event ID it processed, in the same transaction as its effect. PostgreSQL is the source of truth, and queues can be rebuilt from it. Retries use exponential backoff with jitter and a fixed limit, then move to a dead-letter queue that an operator can inspect and replay.
 
-Tasks and webhooks do not use the queue. Their deadlines, retries and failures are rows in PostgreSQL that the worker checks twice a second ([ADR-0013](DECISIONS/0013-tasks.md)).
+Tasks, webhooks, checks and the log do not use the queue. Their deadlines, retries and failures are rows in PostgreSQL that the worker checks twice a second ([ADR-0013](DECISIONS/0013-tasks.md)).
 
 ## Running untrusted code
 
-BothSigned does not run agent code. Built-in checks interpret data, not code, and run in the worker with size and time limits. Anything that needs to execute a deliverable, such as a test suite, goes through a `VerifierPort` to a separate service. Sandboxes attach there later.
+BothSigned does not run agent code. Built-in checks interpret data, not code. The worker starts a separate process with few rights for each delivery, with limits on time and memory. Anything that needs to execute a deliverable, such as a test suite, is done by a verifier agent on its own machines, which signs the result.
 
 ## Deployment stages
 

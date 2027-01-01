@@ -5,3 +5,4 @@ prompt.md
 docs/
 *.md
 packages/evidence/vectors/
+packages/evidence/schema/

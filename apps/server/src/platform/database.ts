@@ -4,10 +4,11 @@ import {
   sql,
   type ColumnType,
   type Generated,
+  type GeneratedAlways,
   type Transaction,
 } from 'kysely';
 import pg from 'pg';
-import type { PublicJwk } from '@bothsigned/evidence';
+import type { Envelope, Opening, PublicJwk, StatementKind } from '@bothsigned/evidence';
 
 type CreatedAt = ColumnType<Date, never, never>;
 /** For views. */
@@ -232,6 +233,7 @@ export interface Database {
     lease: string | null;
     lease_expires_at: Date | null;
     deadline_at: Date;
+    record_id: string | null;
     last_sequence: Generated<number>;
     bytes: Generated<number>;
     created_at: CreatedAt;
@@ -261,6 +263,111 @@ export interface Database {
     next_attempt_at: Date | null;
     stopped_at: Date | null;
     last_error: string | null;
+    created_at: CreatedAt;
+  };
+  'evidence.witness_key': {
+    key_id: string;
+    public_jwk: ColumnType<PublicJwk, string, never>;
+    current: boolean;
+    created_at: CreatedAt;
+  };
+  'evidence.reviewer_key': {
+    key_id: string;
+    organization_id: string;
+    developer_id: string;
+    public_jwk: ColumnType<PublicJwk, string, never>;
+    created_at: CreatedAt;
+    revoked_at: Date | null;
+  };
+  'evidence.public_reviewer': {
+    key_id: ReadOnly<string>;
+    public_jwk: ReadOnly<PublicJwk>;
+    organization_id: ReadOnly<string>;
+    developer_id: ReadOnly<string>;
+  };
+  'evidence.record': {
+    id: string;
+    position: GeneratedAlways<string>;
+    requester_organization_id: string;
+    requester_agent_id: string;
+    provider_organization_id: string;
+    provider_agent_id: string;
+    verifier_organization_ids: string[];
+    witness_key_id: string;
+    deadline_at: Date;
+    head: string;
+    statements: Generated<number>;
+    bytes: Generated<number>;
+    agreed_at: Date | null;
+    delivery: string | null;
+    decision: 'accepted' | 'rejected' | null;
+    deadline_missed: Generated<boolean>;
+    check_at: Date | null;
+    check_attempts: Generated<number>;
+    created_at: CreatedAt;
+    updated_at: Generated<Date>;
+  };
+  'evidence.verifier': {
+    record_id: string;
+    key_id: string;
+    organization_id: string | null;
+    agent_id: string | null;
+    developer_id: string | null;
+    done_for: string | null;
+  };
+  'evidence.statement': {
+    record_id: string;
+    sequence: number;
+    digest: string;
+    kind: StatementKind;
+    payload: Buffer;
+    received_at: CreatedAt;
+  };
+  'evidence.signature': {
+    position: GeneratedAlways<string>;
+    record_id: string;
+    sequence: number;
+    key_id: string;
+    public_jwk: ColumnType<PublicJwk, string, never>;
+    value: Buffer;
+    received_at: CreatedAt;
+  };
+  'evidence.content': {
+    record_id: string;
+    commitment: string;
+    organization_id: string;
+    opening: ColumnType<Opening | null, string, null>;
+    data: Buffer | null;
+    created_at: CreatedAt;
+    deleted_at: Date | null;
+    recorded_at: Date | null;
+  };
+  'evidence.hold': {
+    record_id: string;
+    organization_id: string;
+    until: Date;
+    created_at: CreatedAt;
+  };
+  'evidence.log_entry': {
+    index: string;
+    record_id: string;
+    sequence: number;
+    key_id: string;
+  };
+  'evidence.log_node': {
+    level: number;
+    index: string;
+    hash: Buffer;
+  };
+  'evidence.unlogged': {
+    position: string;
+    record_id: string;
+    sequence: number;
+    key_id: string;
+  };
+  'evidence.checkpoint': {
+    size: string;
+    envelope: ColumnType<Envelope, string, never>;
     created_at: CreatedAt;
   };
   'identity.deployment': {

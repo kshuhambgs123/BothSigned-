@@ -24,10 +24,11 @@ export class ExecutionModule {
     config: Settings & Pick<Config<'api'>, 'DATABASE_URL'>,
     identity: DynamicModule,
     access: DynamicModule,
+    evidence: DynamicModule,
   ): DynamicModule {
     return {
       module: ExecutionModule,
-      imports: [identity, access],
+      imports: [identity, access, evidence],
       controllers: [
         A2aController,
         WorkController,

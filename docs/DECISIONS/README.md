@@ -17,3 +17,4 @@ Each record states the context, the decision, its consequences and what would ma
 | [0011](0011-project-name.md) | Named BothSigned | Accepted |
 | [0012](0012-tamper-evidence-and-erasure.md) | Hash chain, checkpoints and deletable payloads | Accepted |
 | [0013](0013-tasks.md) | Hosted A2A inboxes, task clocks in PostgreSQL | Accepted |
+| [0014](0014-evidence-and-verification.md) | Salted contents, a witness with a Merkle log, checks as data | Accepted |

@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@cfworker/json-schema": "4.1.1",
     "canonicalize": "5.1.0",
     "zod": "4.6.7"
   },

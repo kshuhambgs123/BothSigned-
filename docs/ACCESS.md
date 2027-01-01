@@ -51,7 +51,12 @@ Content-Type: application/json
 | `maxDelegations` | How many times in a row the grant may be passed on, 0 to 5. Default 0 |
 | `expiresAt` | Required, at most 366 days ahead |
 
-You choose the names of actions and resources. BothSigned does not know which exist, so a misspelled name simply never matches.
+You choose the names of actions and resources. BothSigned does not know which exist, so a misspelled name simply never matches. It uses two itself:
+
+| Action | Resource | Allows the holder to |
+|---|---|---|
+| `task.send` | `agent:{id}` | Send [tasks](TASKS.md) and propose [agreements](EVIDENCE.md) to this agent |
+| `task.verify` | `agent:{id}` or `reviewer:{developer ID}` | Name this agent or person as a [verifier](EVIDENCE.md#agents-as-verifiers) |
 
 The terms of a grant cannot be changed. Revoke it and issue a new one.
 
@@ -205,7 +210,7 @@ PostgreSQL schema `access`: `permission_grant`, `policy_version` and `decision`.
 - Limits do not add up amounts or count requests.
 - A request that was allowed just before a revocation may still be in progress in your service.
 - Decisions are stored forever, including the `context` you send. Do not put personal data or secrets in it.
-- Whoever administers the database could change or remove decisions. Signed records come in Phase 6.
+- Whoever administers the database could change or remove decisions. They are not part of the signed log.
 - An agent sees the ID and terms of grants made from its own, also when they were passed on further.
 - Everyone who can ask for decisions uses `RATE_LIMIT_PER_MINUTE` (600 by default, for each client address). A busy service needs a higher value.
 - One thread evaluates all policies. In a small test on a laptop in Docker, with 10 questions at a time, the typical answer took about 10 ms, with or without 100 rules.

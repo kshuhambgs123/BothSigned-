@@ -37,7 +37,7 @@ So `packages/evidence` and a small verifier command were added to Phase 1. They 
 | Before Phase 1 | Are the scope and the name settled? (Yes) |
 | During Phases 1 to 4 | Do 5 to 10 interviews confirm the problem? |
 | Before Phase 5 | Continue, narrow or change direction? |
-| Before Phase 6 | Adopt Agent Action Capsule or TRACE for part of the format? |
+| Before Phase 6 | Adopt Agent Action Capsule or TRACE for part of the format? (No, see [ADR-0014](DECISIONS/0014-evidence-and-verification.md)) |
 | Before the first public release | Has a trademark search been done for BothSigned? |
 
 ## Phase 1 acceptance
@@ -81,6 +81,14 @@ So `packages/evidence` and a small verifier command were added to Phase 1. They 
 3. Failed tasks are handled correctly.
 4. Duplicate requests do not cause duplicate execution.
 5. Event history is maintained.
+
+## Phase 6 acceptance
+
+1. Evidence can be submitted.
+2. Signatures can be verified.
+3. Tampering can be detected.
+4. Invalid evidence is rejected.
+5. Verification results are auditable.
 
 ## Engaging with standards
 

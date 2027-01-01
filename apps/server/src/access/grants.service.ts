@@ -173,6 +173,22 @@ export class GrantsService {
     return rows.map((r) => this.present(r));
   }
 
+  /** Whether the agent holds this grant now, and it allows the action. */
+  async allows(caller: AgentPrincipal, id: string, action: string): Promise<boolean> {
+    const grant = await withOrganization(this.db, caller.organizationId, (tx) =>
+      tx
+        .selectFrom('access.permission_grant')
+        .select('actions')
+        .where('id', '=', id)
+        .where('holder_agent_id', '=', caller.agentId)
+        // Revoking a grant also revokes everything made from it.
+        .where('revoked_at', 'is', null)
+        .where('expires_at', '>', new Date())
+        .executeTakeFirst(),
+    );
+    return grant?.actions.includes(action) ?? false;
+  }
+
   private async findHolder(tx: Tx, uri: string) {
     const parsed = parseAgentUri(this.publicUrl, uri);
     const agent =

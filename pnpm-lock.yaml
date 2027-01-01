@@ -120,6 +120,9 @@ importers:
 
   packages/evidence:
     dependencies:
+      '@cfworker/json-schema':
+        specifier: 4.1.1
+        version: 4.1.1
       canonicalize:
         specifier: 5.1.0
         version: 5.1.0
@@ -177,6 +180,9 @@ packages:
 
   '@cedar-policy/cedar-wasm@4.16.0':
     resolution: {integrity: sha512-YB4WP/ei3EMRKhUjVOj6mzbxm2vp0kf/qr5gp8CebhCvsl5o+HWTNNkJ/KsvrnAmmN2e8oNpQvhK46W5z/vHEg==}
+
+  '@cfworker/json-schema@4.1.1':
+    resolution: {integrity: sha512-gAmrUZSGtKc3AiBL71iNWxDsyUC5uMaKKGdvzYsBoTW/xi42JQHl7eKV2OYzCUqvc+D2RCcf7EXY2iCyFIk6og==}
 
   '@emnapi/core@2.0.0-beta.2':
     resolution: {integrity: sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A==}
@@ -2387,6 +2393,8 @@ snapshots:
       keyv: 5.6.0
 
   '@cedar-policy/cedar-wasm@4.16.0': {}
+
+  '@cfworker/json-schema@4.1.1': {}
 
   '@emnapi/core@2.0.0-beta.2':
     dependencies:

@@ -44,8 +44,8 @@
 | SCITT: [RFC 9943](https://www.rfc-editor.org/info/rfc9943), [9942](https://www.rfc-editor.org/info/rfc9942), [10103](https://www.rfc-editor.org/info/rfc10103) | Published 2026 | Later | External transparency service |
 | [Rekor v2](https://blog.sigstore.dev/rekor-v2-ga/), [Tessera](https://github.com/transparency-dev/tessera) | Released | Later | Candidates for anchoring checkpoints |
 | [RFC 3161](https://www.rfc-editor.org/info/rfc3161) timestamps | Proposed Standard | Later | Optional independent time source |
-| [Agent Action Capsule](https://datatracker.ietf.org/doc/draft-mih-scitt-agent-action-capsule/) | Individual draft 07 | **Evaluate in Phase 6** | Closest existing format for per-action records |
-| [TRACE](https://github.com/agentrust-io/trace-spec) | v0.2, pre-ratification | **Evaluate in Phase 6** | Attachable as runtime evidence. TypeScript support is unresolved: the announcement mentions a verifier, but the README lists only Python |
+| [Agent Action Capsule](https://datatracker.ietf.org/doc/draft-mih-scitt-agent-action-capsule/) | Individual draft 07 | Evaluated in Phase 6: not a base ([ADR-0014](DECISIONS/0014-evidence-and-verification.md)) | Closest existing format for per-action records |
+| [TRACE](https://github.com/agentrust-io/trace-spec) | v0.2, pre-ratification | Evaluated in Phase 6: not a base ([ADR-0014](DECISIONS/0014-evidence-and-verification.md)) | Attachable as runtime evidence. TypeScript support is unresolved: the announcement mentions a verifier, but the README lists only Python |
 | [IETF AUDIT](https://datatracker.ietf.org/doc/draft-kuehlewind-audit-architecture/) | BoF approved, not chartered | Watch closely | Align vocabulary |
 | Other individual receipt drafts | Not adopted by any working group | Reject as a base format | |
 

@@ -380,7 +380,7 @@ export class AccessModule {
         AuthzenMetadataController,
       ],
       providers: [GrantsService, DecisionsService, PolicyEngine],
-      exports: [DecisionsService],
+      exports: [DecisionsService, GrantsService],
     };
   }
 }

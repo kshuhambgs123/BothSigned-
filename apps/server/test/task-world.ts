@@ -44,12 +44,17 @@ export interface Answer {
 type Method = 'get' | 'post' | 'put' | 'delete';
 
 /** A running API with two organizations, and a worker whose clock the test controls. */
-export async function taskWorld(valkeyNumber: number) {
-  const db = createDatabase(inject('app'), () => undefined);
-  const workerDb = createDatabase(inject('worker'), () => undefined);
+export async function taskWorld(valkeyNumber: number, database = 'bothsigned') {
+  const at = (role: 'app' | 'worker' | 'admin') => {
+    const url = new URL(inject(role));
+    url.pathname = `/${database}`;
+    return url.href;
+  };
+  const db = createDatabase(at('app'), () => undefined);
+  const workerDb = createDatabase(at('worker'), () => undefined);
   const organizations = new OrganizationsService(db);
   const config = loadConfig('api', {
-    APP_DATABASE_URL: inject('app'),
+    APP_DATABASE_URL: at('app'),
     VALKEY_URL: `${inject('valkey')}/${valkeyNumber}`,
     PUBLIC_URL,
     KEY_ENCRYPTION_KEY: 'ab'.repeat(32),
@@ -66,9 +71,7 @@ export async function taskWorld(valkeyNumber: number) {
   const origin = await app.getUrl();
   const webhookKeys = new WebhookKeys(Buffer.from(WEBHOOK_KEY, 'hex'));
   const worker = new ExecutionWorker(workerDb, webhookKeys, true, silent);
-  const url = new URL(inject('admin'));
-  url.pathname = '/bothsigned';
-  const admin = new pg.Pool({ connectionString: url.href, max: 3 });
+  const admin = new pg.Pool({ connectionString: at('admin'), max: 3 });
 
   const tokens = new Map<string, string>();
   async function tokenOf(agent: TestAgent) {

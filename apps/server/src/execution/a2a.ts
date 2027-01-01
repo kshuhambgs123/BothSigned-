@@ -51,6 +51,11 @@ const storable = <T extends z.ZodType>(type: T) =>
     if (problem) context.addIssue({ code: 'custom', message: problem });
   });
 
+/** What a message that starts a task can say about the signed agreement behind it. */
+const agreement = z.strictObject({ record: z.uuid().optional() });
+export const recordIn = ({ metadata }: { metadata?: Record<string, unknown> | undefined }) =>
+  agreement.parse(metadata?.['bothsigned'] ?? {}).record;
+
 const message = z.object({
   messageId: name(),
   contextId: z.string().max(200).optional(),
@@ -60,7 +65,12 @@ const message = z.object({
   extensions: z.array(name(2_000)).max(50).optional(),
   referenceTaskIds: z.array(name()).max(50).optional(),
 });
-const userMessage = message.extend({ role: z.literal('ROLE_USER') });
+const userMessage = message
+  .extend({ role: z.literal('ROLE_USER') })
+  .refine((m) => agreement.safeParse(m.metadata?.['bothsigned'] ?? {}).success, {
+    path: ['metadata', 'bothsigned'],
+    error: 'may contain only "record", the ID of an agreed record',
+  });
 const agentMessage = message.extend({ role: z.literal('ROLE_AGENT').default('ROLE_AGENT') });
 const artifact = z.object({
   artifactId: name(),
@@ -188,6 +198,7 @@ const details = z.strictObject({
   bothsigned: z.strictObject({
     attempt: z.int(),
     failure: z.enum(['attempts', 'deadline']).optional(),
+    record: z.uuid().optional().describe('The signed record of this task, see docs/EVIDENCE.md'),
   }),
 });
 export const a2aTask = z.strictObject({
@@ -227,8 +238,12 @@ export const pushConfigView = z.strictObject({
 });
 
 type Json = Record<string, unknown>;
-const detailsOf = (attempt: number, failure: unknown) => ({
-  bothsigned: { attempt, ...(failure ? { failure: failure as 'attempts' | 'deadline' } : {}) },
+const detailsOf = ({ record_id: record }: Task, attempt: number, failure: unknown) => ({
+  bothsigned: {
+    attempt,
+    ...(failure ? { failure: failure as 'attempts' | 'deadline' } : {}),
+    ...(record ? { record } : {}),
+  },
 });
 /** Messages are stored as they were sent. Which task they belong to is added here. */
 const toMessage = (task: Task, stored: unknown) =>
@@ -274,7 +289,7 @@ export function toTask(task: Task, events: TaskEvent[], view: View): z.output<ty
     ...(view.artifacts ? { artifacts: toArtifacts(events) } : {}),
     // `slice(-0)` would return everything.
     ...(wanted > 0 ? { history: messages.slice(-wanted).map((m) => toMessage(task, m)) } : {}),
-    metadata: detailsOf(task.attempt, task.failure),
+    metadata: detailsOf(task, task.attempt, task.failure),
   };
 }
 
@@ -294,7 +309,7 @@ export function toUpdate(task: Task, event: TaskEvent): StreamResponse | null {
             ...(data['message'] ? { message: toMessage(task, data['message']) } : {}),
             timestamp: event.created_at.toISOString(),
           },
-          metadata: detailsOf(event.attempt, data['failure']),
+          metadata: detailsOf(task, event.attempt, data['failure']),
         },
       };
     case 'artifact':

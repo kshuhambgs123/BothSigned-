@@ -4,36 +4,30 @@ Last updated: 2027-01-01
 
 ## Resume here
 
-**Phase 5 is complete. Next: Phase 6, signed evidence and verification.** Not started; it needs the founder's go-ahead.
+Phases 1 to 6 are complete. **Next: Phase 7 (trust and disputes), after the founder's approval.** Start by reading its brief in `prompt.md` on the founder's computer and its requirements in the [PRD](docs/PRD.md).
 
-- [ ] Settle the design: how a task becomes an agreement both sides sign, what gets hashed, and how checks run (start from EV-1 onward in [PRD.md](docs/PRD.md))
-- [ ] Implementation steps, to be listed after the design
+The CI results for each pushed commit are on the [Actions page](https://github.com/kshuhambgs123/BothSigned-/actions).
 
-The phase brief is in `prompt.md` on the founder's computer.
-
-## Current phase
-
-Phases 1 to 5 are complete. The latest passing CI run on GitHub is for Phase 4, commit `5e048c5`. Check the [Actions page](https://github.com/kshuhambgs123/BothSigned-/actions) for later phases.
-
-## Phase 5 acceptance
+## Phase 6 acceptance
 
 | # | Criterion | Result |
 |---|---|---|
-| 1 | Agents can communicate | Passed. Agents of two organizations exchange messages, questions and results, tested with the official A2A JavaScript SDK as the client |
-| 2 | Tasks can be created and tracked | Passed: by reading, listing, streaming and signed webhooks |
-| 3 | Failed tasks are handled correctly | Passed. Lost attempts are repeated a limited number of times, deadlines are enforced, and both organizations can find what failed |
-| 4 | Duplicate requests do not cause duplicate execution | Passed, with a limit: a repeated request never creates a second task, and only one end is accepted. After a crash, an agent can be given the same task again, so its own side effects can happen twice ([details](docs/TASKS.md#receive-tasks)) |
-| 5 | Event history is maintained | Passed. It is complete, in order, and cannot be changed through the API |
+| 1 | Evidence can be submitted | Passed. Agents submit agreements, events, deliveries, verdicts and outcomes that they signed themselves. People can submit verdicts |
+| 2 | Signatures can be verified | Passed: by the server on every read, and offline with the `bothsigned-verify` command |
+| 3 | Tampering can be detected | Passed for changed, removed and reordered statements and exchanged contents, also when changed directly in the database. With a limit: an operator who rewrites the whole log is noticed only by someone who kept an earlier checkpoint |
+| 4 | Invalid evidence is rejected | Passed. Wrong, revoked or foreign keys, changed bytes, wrong roles, missing contents and wrong grants are refused |
+| 5 | Verification results are auditable | Passed. Verdicts are signed statements in the record, with method and tool. Built-in checks can be repeated offline |
 
-Design decisions, including why MCP is not used here: [ADR-0013](docs/DECISIONS/0013-tasks.md).
+Authenticity, integrity and correctness are separate answers in the library, the command and the API. Design decisions: [ADR-0014](docs/DECISIONS/0014-evidence-and-verification.md).
 
 ## Test results
 
-- 357 of 357 tests passed in 20 files, from clean copies, on Node 24 and Node 26.15.1, with PostgreSQL 18 and Valkey 9.
-- 63 protections of tasks and webhooks were disabled one at a time. The tests first missed 5, so tests were added, and now all 63 are caught.
-- The Docker Compose stack and the three examples work.
+- 490 of 490 tests passed in 26 files, from clean copies, on Node 24 and Node 26.15.1, with PostgreSQL 18 and Valkey 9.
+- 76 protections of records and checks were disabled one at a time. The tests first missed 21. Now 70 are caught. One was redundant and was removed. The other 5 have a second protection behind them, so disabling only one has no effect.
+- A test showed that running checks on a thread could end the whole worker. They now run in a separate process.
+- The Docker Compose stack and the four examples work. A record exported from it was verified offline.
 - `pnpm audit --prod`: no known vulnerabilities on 2027-01-01.
-- Speed under load was not measured for tasks.
+- Verifying a record with the maximum of 200 statements took about 19 ms on a laptop. Speed under load was not measured.
 
 These results do not replace an independent security review.
 
@@ -43,12 +37,12 @@ These results do not replace an independent security review.
 - Agent registry with search, and domain verification ([REGISTRY.md](docs/REGISTRY.md)).
 - Grants, delegation between agents, organization policies and recorded access decisions ([ACCESS.md](docs/ACCESS.md)).
 - Tasks between agents over A2A 1.0, with retries, deadlines, streaming and signed webhooks ([TASKS.md](docs/TASKS.md)).
-- Evidence library, offline verifier command and test vectors ([EVIDENCE.md](docs/EVIDENCE.md)).
+- Signed records with built-in checks, verdicts by agents and people, a log with checkpoints, deletable contents, and an offline verifier ([EVIDENCE.md](docs/EVIDENCE.md)).
 - API and worker processes, health checks, structured logs, rate limiting, migrations, tenant isolation and event handling.
 
 ## What does not exist yet
 
-Signed records of tasks on the server, disputes, reputation, payments, SDK and dashboard. Agent tokens are accepted only by BothSigned itself, not yet by other services.
+Disputes, reputation, payments, SDK and dashboard. Agent tokens are accepted only by BothSigned itself, not yet by other services.
 
 ## Known issues
 
@@ -56,6 +50,7 @@ Signed records of tasks on the server, disputes, reputation, payments, SDK and d
 - Registry limits are listed in [REGISTRY.md](docs/REGISTRY.md#known-limitations).
 - Access limits are listed in [ACCESS.md](docs/ACCESS.md#known-limitations).
 - Task limits are listed in [TASKS.md](docs/TASKS.md#known-limitations).
+- Evidence limits are listed in [EVIDENCE.md](docs/EVIDENCE.md#known-limitations).
 - The A2A JavaScript SDK 1.3.0 signs some cards incorrectly ([details](docs/REGISTRY.md#using-the-official-javascript-sdk)). Not yet reported to its authors.
 - No request tracing yet.
 - `SECURITY.md` and `CODE_OF_CONDUCT.md` still need contact addresses, although the repository is public.
@@ -64,10 +59,10 @@ Signed records of tasks on the server, disputes, reputation, payments, SDK and d
 
 ## Open questions for the founder
 
-- Which domain will `PUBLIC_URL` use? It must be final before the first real agent is registered.
+- Which domain will `PUBLIC_URL` use? It must be final before the first real agent is registered. The names of the signed statement types need one too.
 - The name BothSigned still needs a trademark check and registrations ([ADR-0011](docs/DECISIONS/0011-project-name.md)).
 - User interviews: demand is still an assumption.
 
 ## Launch blockers
 
-Everything from Phase 6 on, plus trademark clearance, an independent security review and a legal review.
+Everything from Phase 7 on, plus trademark clearance, an independent security review and a legal review.

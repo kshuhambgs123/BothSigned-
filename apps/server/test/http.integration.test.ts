@@ -5,6 +5,7 @@ import { ApiModule, WorkerModule } from '../src/app.modules.js';
 import { loadConfig } from '../src/platform/config.js';
 import { createHttpApp } from '../src/platform/http-app.js';
 import { createLogger } from '../src/platform/logger.js';
+import { EVIDENCE_KEY } from './evidence-world.js';
 import { PUBLIC_URL } from './identity-client.js';
 
 const lines: string[] = [];
@@ -14,6 +15,7 @@ const identitySettings = {
   PUBLIC_URL,
   KEY_ENCRYPTION_KEY: 'ab'.repeat(32),
   WEBHOOK_KEY: 'cd'.repeat(32),
+  EVIDENCE_KEYS: EVIDENCE_KEY,
 };
 const env = () => ({
   APP_DATABASE_URL: inject('app'),

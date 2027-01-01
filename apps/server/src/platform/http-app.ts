@@ -8,6 +8,10 @@ import type { ServerConfig } from './config.js';
 import { NestLogger } from './logger.js';
 import { ProblemFilter } from './problem.filter.js';
 
+export const BINARY = 'application/octet-stream';
+/** The only route that accepts large bodies. */
+const UPLOAD = /^\/v1\/agent\/records\/[0-9a-f-]{36}\/contents\/[0-9a-f]{64}$/i;
+
 /** Builds an app without listening, so tests use exactly what production uses. */
 export async function createHttpApp(
   module: Type | DynamicModule,
@@ -47,6 +51,13 @@ export async function createHttpApp(
     type: ['application/json', 'application/a2a+json'],
   });
   app.useBodyParser('urlencoded', { limit: '20kb', extended: false });
+  app.useBodyParser('raw', {
+    limit: '1mb',
+    type: (request) =>
+      request.method === 'PUT' &&
+      request.headers['content-type'] === BINARY &&
+      UPLOAD.test(request.url?.split('?')[0] ?? ''),
+  });
   app.enableVersioning({ type: VersioningType.URI });
   app.useGlobalFilters(new ProblemFilter(logger));
   app.enableShutdownHooks();

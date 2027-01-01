@@ -136,6 +136,7 @@ export class OverviewService {
       requester: agentUri(this.publicUrl, task.requester_organization_id, task.requester_agent_id),
       provider: agentUri(this.publicUrl, task.provider_organization_id, task.provider_agent_id),
       context_id: task.context_id,
+      record_id: task.record_id,
       state: task.state,
       failure: task.failure,
       attempt: task.attempt,

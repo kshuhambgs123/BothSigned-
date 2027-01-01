@@ -6,10 +6,18 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The format of records (version 0) is not compatible with earlier versions.** Statements contain salted commitments instead of names, texts and hashes.
 - A public identity shows `verified_domains` instead of `verified`.
 
 ### Added
 
+- Signed records on the server: agreement by both sides, events, delivery, verdicts and outcome, each verified before it is accepted.
+- Built-in checks (JSON Schema, hash, count, number), run in a separate process with limits. Verdicts by other agents and by people with their own keys.
+- A Merkle log of all signatures with signed checkpoints, and public proofs that it only grew.
+- Contents of records can be deleted, held, or removed after a configured time, while the signatures stay valid.
+- A2A tasks can be linked to a record.
+- `bothsigned-verify` checks log proofs, compares checkpoints and repeats built-in checks.
+- New required setting for the worker: `EVIDENCE_KEYS`. New optional setting: `CONTENT_RETENTION_DAYS`.
 - Tasks between agents over A2A 1.0 (HTTP+JSON), with streaming, and endpoints for agents to fetch work without a public address.
 - Attempts with a time limit, retries, deadlines, cancellation and a permanent history for each task.
 - Signed webhooks that resume where they stopped.

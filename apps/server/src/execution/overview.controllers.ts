@@ -74,6 +74,7 @@ const task = z.strictObject({
   requester: z.string(),
   provider: z.string(),
   context_id: z.string(),
+  record_id: z.uuid().nullable().describe('The signed record of this task'),
   state,
   failure: failure.nullable().describe('Why BothSigned ended it, if it did'),
   attempt: z.int(),

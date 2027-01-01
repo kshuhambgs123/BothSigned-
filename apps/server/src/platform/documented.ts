@@ -11,6 +11,9 @@ export interface RouteDocumentation {
   media?: { type: string; error?: z.ZodType; stream?: z.ZodType };
   /** Further statuses that return the same body. */
   alsoStatus?: number;
+  /** The media type of a file in the request or in the answer. */
+  upload?: string;
+  download?: string;
 }
 export const DOCUMENTATION = 'route-documentation';
 
@@ -18,5 +21,5 @@ export const DOCUMENTATION = 'route-documentation';
 export const Documented = (
   summary: string,
   response: z.ZodType | null,
-  more: Pick<RouteDocumentation, 'form' | 'media' | 'alsoStatus'> = {},
+  more: Pick<RouteDocumentation, 'form' | 'media' | 'alsoStatus' | 'upload' | 'download'> = {},
 ) => SetMetadata(DOCUMENTATION, { summary, response, ...more } satisfies RouteDocumentation);

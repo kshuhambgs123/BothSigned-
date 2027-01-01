@@ -21,6 +21,15 @@ const http = {
 /** 32 bytes as hex. */
 const encryptionKey = z.string().regex(/^[0-9a-f]{64}$/i, 'must be 64 hexadecimal characters');
 
+/** Newest first. Older ones are kept to continue records that name them. */
+const keyList = z
+  .string({ error: 'is required' })
+  .transform((v) => v.split(',').map((k) => k.trim()))
+  .refine(
+    (keys) => keys.every((k) => /^[0-9a-f]{64}$/i.test(k)) && new Set(keys).size === keys.length,
+    'must be different keys of 64 hex characters, separated by commas',
+  );
+
 const flag = z
   .enum(['true', 'false'])
   .default('false')
@@ -69,6 +78,8 @@ const schemas = {
       WORKER_DATABASE_URL: postgres,
       WEBHOOK_KEY: encryptionKey,
       ALLOW_PRIVATE_WEBHOOKS: flag,
+      EVIDENCE_KEYS: keyList,
+      CONTENT_RETENTION_DAYS: z.coerce.number().int().min(0).max(36_500).default(0),
     })
     .transform((e) => ({ ...e, PORT: e.WORKER_PORT, DATABASE_URL: e.WORKER_DATABASE_URL })),
   migrate: z.object({ ...common, OWNER_DATABASE_URL: postgres }),

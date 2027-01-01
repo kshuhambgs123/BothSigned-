@@ -36,10 +36,23 @@ module.exports = {
       to: { path: '^apps/server/src/(?!platform/|identity/|access/)' },
     },
     {
-      name: 'execution-uses-only-access-identity-and-platform',
+      name: 'evidence-uses-only-access-identity-and-platform',
+      severity: 'error',
+      from: { path: '^apps/server/src/evidence/' },
+      to: { path: '^apps/server/src/(?!platform/|identity/|access/|evidence/)' },
+    },
+    {
+      name: 'execution-uses-only-evidence-access-identity-and-platform',
       severity: 'error',
       from: { path: '^apps/server/src/execution/' },
-      to: { path: '^apps/server/src/(?!platform/|identity/|access/|execution/)' },
+      to: { path: '^apps/server/src/(?!platform/|identity/|access/|evidence/|execution/)' },
+    },
+    {
+      name: 'verification-uses-only-evidence-and-platform',
+      comment: 'It handles contents from strangers, so it should know as little as possible.',
+      severity: 'error',
+      from: { path: '^apps/server/src/verification/' },
+      to: { path: '^apps/server/src/(?!platform/|evidence/|verification/)' },
     },
     {
       name: 'registry-uses-only-identity-and-platform',

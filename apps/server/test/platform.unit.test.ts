@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/platform/config.js';
 import { createLogger } from '../src/platform/logger.js';
 
@@ -48,4 +48,32 @@ it('redacts secret fields in logs', () => {
   logger.info({ password: 'hunter2', user: { token: 'hunter3' } }, 'login');
   expect(lines.join('')).toContain('[redacted]');
   expect(lines.join('')).not.toContain('hunter');
+});
+
+describe('the settings of the worker', () => {
+  const worker = {
+    WORKER_DATABASE_URL: 'postgres://localhost/x',
+    VALKEY_URL: 'redis://localhost:6379',
+    WEBHOOK_KEY: 'cd'.repeat(32),
+    EVIDENCE_KEYS: 'ef'.repeat(32),
+  };
+
+  it('list the witness keys, and keep contents unless told otherwise', () => {
+    const keys = ['ef'.repeat(32), '12'.repeat(32)];
+    const config = loadConfig('worker', { ...worker, EVIDENCE_KEYS: keys.join(',') });
+    expect(config).toMatchObject({ EVIDENCE_KEYS: keys, CONTENT_RETENTION_DAYS: 0 });
+  });
+
+  it.each([
+    ['EVIDENCE_KEYS', ''],
+    ['EVIDENCE_KEYS', 'secret'],
+    ['EVIDENCE_KEYS', `${'ef'.repeat(32)},`],
+    ['EVIDENCE_KEYS', `${'ef'.repeat(32)},${'ef'.repeat(32)}`],
+    ['CONTENT_RETENTION_DAYS', '-1'],
+    ['CONTENT_RETENTION_DAYS', 'soon'],
+  ])('refuse %s=%s without repeating the value', (name, value) => {
+    const load = () => loadConfig('worker', { ...worker, [name]: value });
+    expect(load).toThrow(name);
+    if (name === 'EVIDENCE_KEYS' && value) expect(load).not.toThrow(value);
+  });
 });

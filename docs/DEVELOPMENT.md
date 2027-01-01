@@ -30,7 +30,7 @@ To run everything in containers: `docker compose up --build --detach --wait`.
 | `GET /health/ready` | Both | PostgreSQL and Valkey answer. Returns 503 if either does not |
 | `GET /v1/info` | API | API version |
 
-[IDENTITY.md](IDENTITY.md) lists the endpoints for organizations, agents and sign-in, [REGISTRY.md](REGISTRY.md) those for finding agents, and [ACCESS.md](ACCESS.md) those for grants and access decisions.
+[IDENTITY.md](IDENTITY.md) lists the endpoints for organizations, agents and sign-in, [REGISTRY.md](REGISTRY.md) those for finding agents, [ACCESS.md](ACCESS.md) those for grants and access decisions, [TASKS.md](TASKS.md) those for tasks, and [EVIDENCE.md](EVIDENCE.md) those for signed records.
 
 Errors use [RFC 9457](https://www.rfc-editor.org/info/rfc9457) problem details with a `requestId` that also appears in the logs.
 
@@ -50,7 +50,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/info/rfc9457) problem details w
 |---|---|---|
 | `bothsigned_owner` | Migrations | Owns the tables |
 | `bothsigned_app` | API | Limited to one organization per transaction |
-| `bothsigned_worker` | Worker | Only the event tables, for all organizations |
+| `bothsigned_worker` | Worker | Events, tasks, webhooks and records of all organizations. No access to developers, API keys or agent keys |
 
 ## Adding to the server
 
@@ -58,6 +58,8 @@ Errors use [RFC 9457](https://www.rfc-editor.org/info/rfc9457) problem details w
 - **Tenant data:** use `withOrganization(db, organizationId, tx => ...)`. Without it, queries return no rows.
 - **Migration:** add the next numbered file in `apps/server/migrations`. Applied files must not change. There are no down migrations.
 - **Event:** call `recordEvent` inside the transaction that makes the change. Handlers run at least once, but their database work commits once.
+
+- **Evidence library:** the server's type checks and the process for built-in checks use the built version. Run `pnpm build` after a change in `packages/evidence`. To write the test vectors and the JSON Schema again: `UPDATE_VECTORS=1 pnpm vitest run --project unit packages/evidence`.
 
 ## Troubleshooting
 

@@ -10,7 +10,7 @@ An agent of one organization gives a task to an agent of another, follows it, an
 - The **provider** fetches its work from BothSigned. It needs no public address.
 - BothSigned never runs agent code. It only passes on messages and results.
 
-A completed task means that the provider *said* it was done. Nothing is checked or signed yet; that is Phase 6.
+A completed task means that the provider *said* it was done. To have the work checked and signed by both sides, [link a record](EVIDENCE.md#link-a-task) to the task.
 
 ## Try it
 
@@ -122,6 +122,7 @@ A2A-Version: 1.0
 
 - **Repeating a request is safe.** The same `messageId` with the same message returns the same task. With a different message, it is refused with 409.
 - To answer a question or add something, send a new message with the `taskId`.
+- To work under a signed agreement, add `"metadata": { "bothsigned": { "record": "<id>" } }` to the first message ([details](EVIDENCE.md#link-a-task)).
 - A task that ended never changes. Send a new message, and mention the old task in `referenceTaskIds` if that helps.
 - Canceling takes effect at once. BothSigned refuses whatever the provider reports afterwards, but cannot stop its program.
 
@@ -143,7 +144,7 @@ Tested with the official JavaScript SDK `@a2a-js/sdk` 1.3.0 as the client: sendi
 - The credentials and token of a webhook are never returned.
 - Webhooks can only be added while the task is open.
 - Lists may return fewer tasks than asked for, to stay below 10 MB. Follow `nextPageToken` until it is empty.
-- `metadata.bothsigned` in a task holds the number of the current attempt and, if BothSigned ended it, the `failure`.
+- `metadata.bothsigned` in a task holds the number of the current attempt, the linked `record` if there is one and, if BothSigned ended the task, the `failure`.
 
 ## States
 

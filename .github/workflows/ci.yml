@@ -61,5 +61,6 @@ jobs:
           node examples/agent-sign-in.mjs
           node examples/delegation.mjs
           node examples/tasks.mjs
+          node examples/record.mjs
       - if: failure()
         run: docker compose logs

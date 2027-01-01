@@ -113,6 +113,7 @@ function operation(route: Route): Json {
   const answer = {
     description: 'Success',
     ...(documentation.response ? { content: content(documentation.response) } : {}),
+    ...(documentation.download ? { content: { [documentation.download]: {} } } : {}),
     ...(media?.stream ? { content: content(media.stream, 'text/event-stream') } : {}),
   };
   const query = route.query
@@ -150,6 +151,9 @@ function operation(route: Route): Json {
             content: { [inputType]: { schema: schema(input, 'input') } },
           },
         }
+      : {}),
+    ...(documentation.upload
+      ? { requestBody: { required: true, content: { [documentation.upload]: {} } } }
       : {}),
     responses: {
       [route.status]: answer,

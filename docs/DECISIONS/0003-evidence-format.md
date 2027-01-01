@@ -1,6 +1,6 @@
 # ADR-0003: Evidence format
 
-- Status: Accepted (founder go-ahead for Phase 1, 2026-12-31)
+- Status: Accepted (founder go-ahead for Phase 1, 2026-12-31). Confirmed in Phase 6 by [ADR-0014](0014-evidence-and-verification.md)
 - Date: 2026-12-31
 
 ## Context

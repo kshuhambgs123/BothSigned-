@@ -2,7 +2,7 @@
 
 Open-source, self-hostable infrastructure that gives two organizations one verifiable record of a task their AI agents did for each other: what was agreed, what was delivered, whether it passed the agreed checks, and who accepted it.
 
-> **Early development. Not ready for production.** Agents can register, sign in, find each other, pass on limited rights and give each other tasks. The server does not create signed records of these tasks yet, and there is no dashboard. [PROJECT_STATUS.md](PROJECT_STATUS.md) lists what works. The record format is unstable.
+> **Early development. Not ready for production.** Agents can register, sign in, find each other, pass on limited rights, give each other tasks, and keep a signed record of the work. There is no dashboard and no SDK yet, and disputes are not supported. [PROJECT_STATUS.md](PROJECT_STATUS.md) lists what works. The record format is unstable.
 
 ## Try the core idea
 
@@ -29,7 +29,7 @@ docker compose up --build --detach --wait
 curl http://127.0.0.1:3000/health/ready
 ```
 
-[docs/IDENTITY.md](docs/IDENTITY.md#try-it) shows how to create an organization and sign in as an agent.
+[docs/IDENTITY.md](docs/IDENTITY.md#try-it) shows how to create an organization and sign in as an agent. Then [docs/EVIDENCE.md](docs/EVIDENCE.md#try-it) shows two agents making a signed record.
 
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers running from source, tests and troubleshooting.
 
@@ -37,7 +37,7 @@ curl http://127.0.0.1:3000/health/ready
 
 - [Product vision](docs/PRODUCT_VISION.md) and [requirements](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS/README.md)
-- [Evidence format and verifier](docs/EVIDENCE.md)
+- [Evidence and verification](docs/EVIDENCE.md)
 - [Identity and authentication](docs/IDENTITY.md)
 - [Agent registry](docs/REGISTRY.md)
 - [Grants, policies and access decisions](docs/ACCESS.md)
